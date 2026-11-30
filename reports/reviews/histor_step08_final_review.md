@@ -313,3 +313,7 @@ The scripts are in the session scratchpad (session scratchpad, temporary, not re
 | 2026-11-30 | `166e55c` (X) + manifest commit (Y) | **not reviewed** | REV-031 to REV-034 closed and the unpushed history squashed at the owner's request, implemented by Claude. A fresh independent check is required. |
 
 **History note (2026-11-30).** Commits d7f9830 through 4b82c98 were squashed into X (166e55cda9d0cbf6fd9236d228425d824aaa96a6); its tree equals backup/step08-pre-clean-20261130 plus this task's changes. The old commits exist only under the local backup tag.
+
+Accepted by owner, 2026-11-30 (final check: histor_step08_final_check.md).
+
+Backup tag backup/step08-pre-clean-20261130 deleted after acceptance (2026-11-30); the pre-squash commits are no longer retained.
