@@ -226,6 +226,15 @@ artifacts/*
 !artifacts/**/.gitkeep
 reports/*
 !reports/**/.gitkeep
+# Track implementation and review reports (markdown only); other generated
+# report outputs stay ignored.
+!reports/implementation/
+!reports/reviews/
+reports/implementation/*
+reports/reviews/**
+!reports/reviews/**/
+!reports/implementation/*.md
+!reports/reviews/**/*.md
 scanners/**/node_modules/
 
 # Ruff stuff:
@@ -241,3 +250,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS Finder metadata
+.DS_Store

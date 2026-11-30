@@ -21,6 +21,7 @@ def test_distribution_and_funnel_keep_counting_units(tmp_path) -> None:
             str(n): {
                 "eligible": n <= k,
                 "reason": None if n <= k else "insufficient_history",
+                "failed_checks": [] if n <= k else ["insufficient_history"],
             }
             for n in range(2, 21)
         }
@@ -32,6 +33,7 @@ def test_distribution_and_funnel_keep_counting_units(tmp_path) -> None:
                 "publisher_name_prefix": "p",
                 "repository": "repo",
                 "max_eligible_k": k,
+                "max_eligible_k_conservative": k,
                 "windows_json": json.dumps(windows),
             }
         )
@@ -39,8 +41,20 @@ def test_distribution_and_funnel_keep_counting_units(tmp_path) -> None:
     pq.write_table(
         pa.Table.from_pylist(
             [
-                {"server_id": "s1", "tool_name": "t", "cluster_id": "c"},
-                {"server_id": "s2", "tool_name": "t", "cluster_id": "c"},
+                {
+                    "server_id": "s1",
+                    "tool_name": "t",
+                    "cluster_id": "c",
+                    "representative": True,
+                    "selection_order": 0,
+                },
+                {
+                    "server_id": "s2",
+                    "tool_name": "t",
+                    "cluster_id": "c",
+                    "representative": False,
+                    "selection_order": None,
+                },
             ]
         ),
         clusters,
@@ -69,7 +83,7 @@ def test_distribution_and_funnel_keep_counting_units(tmp_path) -> None:
         row
         for row in funnel
         if row["source_type"] == "all"
-        and row["stage_id"] == "simulated_dedup"
+        and row["stage_id"] == "representatives"
         and row["history_length"] == "2"
     )
     assert deduplicated["input_population"] == "2"

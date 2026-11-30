@@ -90,25 +90,28 @@ def summarize_target_annotation_changes(
     for batch in pq.ParquetFile(assessments_path).iter_batches(columns=columns):
         for row in batch.to_pylist():
             if row["max_eligible_k"] >= 2:
-                key = (row["server_id"], row["tool_name"], row["target_change_id"])
+                key = (row["server_id"], row["tool_name"])
                 if key in targets:
                     raise ValueError("duplicate eligible target identity")
-                targets[key] = {"source_type": row["source_type"]}
+                targets[key] = {"source_type": row["source_type"], "states": []}
     needed: dict[str, set[str]] = defaultdict(set)
-    # The coverage file includes all selected states. Restrict comparisons to
-    # the actual target event, rather than counting earlier context as updates.
+    # Compare the window's last two versions: the predecessor version and the
+    # target. Under R1 the predecessor is the state after the previous
+    # substantive change, not necessarily the target event's before-state.
     for batch in pq.ParquetFile(coverage_path).iter_batches():
         for row in batch.to_pylist():
-            key = (row["server_id"], row["tool_name"], row["change_id"])
-            if key not in targets:
-                continue
-            side = row["side"]
-            if side not in {"before", "after"} or side in targets[key]:
-                raise ValueError("duplicate or invalid annotation target state")
-            status, digest = row["annotation_status"], row["extras_digest"]
-            targets[key][side] = (status, digest)
+            key = (row["server_id"], row["tool_name"])
+            if key in targets:
+                targets[key]["states"].append(
+                    (row["annotation_status"], row["extras_digest"])
+                )
+    for key, target in targets.items():
+        if len(target["states"]) < 2:
+            raise ValueError("eligible target lacks an annotation coverage state")
+        target["before"], target["after"] = target["states"][-2], target["states"][-1]
+        for status, digest in (target["before"], target["after"]):
             if status in {"present", "empty", "null"} and digest:
-                needed[digest].add(row["tool_name"])
+                needed[digest].add(key[1])
     values = {}
     for record in jsonl_records(extras_path):
         digest = record["digest"]
@@ -128,7 +131,7 @@ def summarize_target_annotation_changes(
             )
     absent = annotation_fingerprint({"tools": {}}, "unused")
     counts: dict[str, Counter] = defaultdict(Counter)
-    for (_, name, _), target in targets.items():
+    for (_, name), target in targets.items():
         if "before" not in target or "after" not in target:
             raise ValueError("eligible target lacks an annotation coverage state")
         fingerprints = []
@@ -147,7 +150,7 @@ def summarize_target_annotation_changes(
         counts["all"][result] += 1
         counts[target["source_type"]][result] += 1
     summary = {
-        "population": "structurally eligible k2 target transitions",
+        "population": "structurally eligible target pairs (last two window versions)",
         "method": "exact-time extras linkage; known annotation values compared by hash",
         "counts": {
             source: dict(sorted(values.items()))

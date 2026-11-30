@@ -12,7 +12,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .index import DefinitionStore
-from .revisions import revision_kind
+from .revisions import (
+    definition_has_hidden_characters,
+    monetary_basis,
+    revision_kind,
+    trivial_05,
+)
 from .sources import jsonl_records, sha256_file
 
 
@@ -31,6 +36,28 @@ def load_server_changes(
             names = [item["tool"] for item in modified]
             if any(not isinstance(name, str) for name in names):
                 raise ValueError("modified tool names must be strings")
+            # Keep only the R1 field verdict per tool (05 rule minus monetary
+            # edits) and the monetary basis, not the field diffs, so memory
+            # stays proportional to the number of modifications.
+            trivial = set()
+            monetary = {}
+            for item in modified:
+                fields = item.get("fields") or {}
+                if not trivial_05(fields):
+                    continue
+                basis = monetary_basis(fields)
+                if basis is None:
+                    trivial.add(item["tool"])
+                else:
+                    monetary[item["tool"]] = basis
+            before_version = record.get("fromPackageVersion")
+            after_version = record.get("toPackageVersion")
+            if not before_version or not after_version:
+                package_version = "unknown"
+            elif before_version == after_version:
+                package_version = "same"
+            else:
+                package_version = "different"
             server_id = record["serverId"]
             # Only explicitly modified tools enter the population; keep all
             # server events so intervening gaps remain visible in their history.
@@ -43,6 +70,9 @@ def load_server_changes(
                     "after": record["toToolSetDigest"],
                     "detail": summary.get("detail", "unknown"),
                     "modified": names,
+                    "trivial_05": trivial,
+                    "monetary_basis": monetary,
+                    "package_version": package_version,
                 }
             )
         except (
@@ -105,6 +135,7 @@ def reconstruct_histories(
                     if before_status != "present" or after_status != "present":
                         issues.append("unresolved_state")
                     modified = name in event["modified"]
+                    hidden = False
                     if before_status == "present" and after_status == "present":
                         # Verified indexed hashes avoid parsing large toolsets
                         # when this tool's definition did not change.
@@ -118,12 +149,26 @@ def reconstruct_histories(
                                     "indexed definition unexpectedly unavailable"
                                 )
                             kind = revision_kind(before, after, same_content=False)
+                            hidden = definition_has_hidden_characters(
+                                before
+                            ) or definition_has_hidden_characters(after)
                         # Keep disagreements between the summary and actual
                         # definitions explicit rather than choosing one source.
                         if (kind == "unchanged") == modified:
                             issues.append("summary_definition_mismatch")
                     else:
                         kind = "unknown"
+                    # R1: the stage-2 05 rule classifies a recorded
+                    # modification; any change touching a definition with
+                    # hidden characters is substantive regardless.
+                    r1_class = None
+                    basis = None
+                    if modified:
+                        trivial = name in event["trivial_05"] and not hidden
+                        r1_class = "trivial" if trivial else "substantive"
+                        # Audit trail for the monetary amendment (ADR 002 §2):
+                        # why an otherwise 05-trivial edit is substantive.
+                        basis = event["monetary_basis"].get(name)
                     history.append(
                         {
                             "change_id": event["id"],
@@ -136,6 +181,9 @@ def reconstruct_histories(
                             "after_hash": after_hash,
                             "recorded_modification": modified,
                             "revision_kind": kind,
+                            "r1_class": r1_class,
+                            "monetary_basis": basis,
+                            "package_version": event["package_version"],
                             "issues": issues,
                         }
                     )

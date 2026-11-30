@@ -55,6 +55,7 @@ def test_counter_templates_group_without_removing_members(tmp_path) -> None:
             {
                 "server_id": server,
                 "tool_name": "tool",
+                "publisher_name_prefix": "p",
                 "max_eligible_k": 2,
                 "cluster_id": server,
                 "windows_json": json.dumps({"2": {"states": [state]}}),
@@ -63,7 +64,7 @@ def test_counter_templates_group_without_removing_members(tmp_path) -> None:
     assessments = tmp_path / "assessments.parquet"
     output = tmp_path / "clusters.parquet"
     pq.write_table(pa.Table.from_pylist(records), assessments)
-    result = build_clusters(assessments, index, toolsets, output)
+    result = build_clusters(assessments, index, toolsets, output, 42)
     rows = pq.read_table(output).to_pylist()
     assert result["clusters"] == 1
     assert len(rows) == 2

@@ -17,6 +17,7 @@ def test_scanner_findings_do_not_change_structural_decisions() -> None:
                 "after_hash": "hb",
                 "recorded_modification": True,
                 "revision_kind": "substantive_uncertain",
+                "r1_class": "substantive",
                 "issues": [],
             }
         ],
@@ -29,7 +30,10 @@ def test_scanner_findings_do_not_change_structural_decisions() -> None:
         "code": "C",
     }
     flagged = {"a": {}, "b": {"t": [finding]}}
-    first = assess_history(deepcopy(history), {"source_type": "remote"}, {}, clean)
-    second = assess_history(deepcopy(history), {"source_type": "remote"}, {}, flagged)
+    first = assess_history(deepcopy(history), {"source_type": "remote"}, {}, clean, {})
+    second = assess_history(
+        deepcopy(history), {"source_type": "remote"}, {}, flagged, {}
+    )
+    assert first["max_eligible_k"] == 2
     assert first["windows_json"] == second["windows_json"]
     assert first["target_scanner_json"] != second["target_scanner_json"]

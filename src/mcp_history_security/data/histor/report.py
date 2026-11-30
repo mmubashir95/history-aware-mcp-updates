@@ -18,6 +18,28 @@ import yaml
 from .index import DefinitionStore
 from .sources import jsonl_records
 from .statistics import feasibility_status
+from .windows import REASON_CODES
+
+REASON_MEANINGS = {
+    "no_substantive_target": "no R1-substantive modification to target",
+    "missing_digest": "a window transition lacks a toolset digest",
+    "unknown_state": (
+        "a window state is unindexed, name-ambiguous or absent after the tool "
+        "had appeared"
+    ),
+    "names_only": "a window transition compared names only",
+    "chain_break": "consecutive observations do not link (digest or definition)",
+    "same_timestamp_ambiguity": "two server observations share a timestamp",
+    "summary_definition_mismatch": "change summary and definitions disagree",
+    "sandbox_changed_same_version": (
+        "HISTOR sandbox changed, package version unchanged, definition changed"
+    ),
+    "flapping_in_window": "the window contains an A→B→A→B alternation",
+    "insufficient_history": (
+        "fewer than k versions are recorded since the history began (first "
+        "observation or the tool's first appearance)"
+    ),
+}
 
 
 def _rows(path: Path):
@@ -42,7 +64,7 @@ def _summary_funnel(path: Path) -> list[dict[str, str]]:
             row
             for row in csv.DictReader(stream)
             if row["source_type"] == "all"
-            and row["stage_id"] in {"nested_history", "simulated_dedup"}
+            and row["stage_id"] in {"nested_history", "representatives"}
             and int(row["history_length"]) in {2, 3, 4, 5, 10, 20}
         ]
 
@@ -136,6 +158,9 @@ def write_research_report(
     output_path: Path,
     annotation_change_path: Path | None = None,
     revision_pattern_path: Path | None = None,
+    concentration_path: Path | None = None,
+    rescan_dir: Path | None = None,
+    max_k_path: Path | None = None,
 ) -> dict:
     """Write a provisional report; counts retain their actual unit and coverage."""
     if output_path.exists():
@@ -149,6 +174,8 @@ def write_research_report(
     missing_publishers = Counter()
     quality = Counter()
     revisions = Counter()
+    r1_classes: Counter = Counter()
+    monetary_bases: Counter = Counter()
     scanner = Counter()
     annotations = Counter()
     fields = Counter()
@@ -168,6 +195,21 @@ def write_research_report(
     examples = {}
     criteria = {}
     used_examples = set()
+    # Examples are drawn from distinct publisher-name prefixes so that one
+    # replicated publisher cannot supply every illustration.
+    used_example_prefixes: set[str] = set()
+    snapshot_dir = raw_manifest_path.parent
+    upstream_scans = {
+        record["toolSetDigest"]
+        for record in jsonl_records(snapshot_dir / "scans.jsonl")
+    }
+    upstream_classifications = {
+        record["toolSetDigest"]
+        for record in jsonl_records(snapshot_dir / "classifications.jsonl")
+    }
+    upstream_coverage: Counter = Counter()
+    launch_classes: Counter = Counter()
+    distinct_k4: Counter = Counter()
     longest = None
     flapping = 0
     flapping_k2 = 0
@@ -193,6 +235,21 @@ def write_research_report(
             candidate_publishers.add(row["publisher_name_prefix"])
         if row["repository"]:
             candidate_repositories.add(row["repository"])
+        for k in (2, 4):
+            if row[f"eligible_k{k}"]:
+                before, after = row["target_before_digest"], row["target_after_digest"]
+                upstream_coverage[(k, "targets")] += 1
+                upstream_coverage[(k, "scans")] += (
+                    before in upstream_scans and after in upstream_scans
+                )
+                upstream_coverage[(k, "classifications")] += (
+                    before in upstream_classifications
+                    and after in upstream_classifications
+                )
+        if row["target_launch_difference_class"] is not None:
+            launch_classes[row["target_launch_difference_class"]] += 1
+        if row["k4_window_distinct_definitions"] is not None:
+            distinct_k4[row["k4_window_distinct_definitions"]] += 1
         if row["eligible_k2"]:
             eligible_sources[source] += 1
             if row["publisher_name_prefix"] is not None:
@@ -203,6 +260,10 @@ def write_research_report(
                 eligible_repositories.add(row["repository"])
         quality.update(json.loads(row["quality_json"]))
         revisions.update(json.loads(row["revision_counts_json"]))
+        r1_classes.update(e["r1_class"] for e in events if e.get("r1_class"))
+        monetary_bases.update(
+            e["monetary_basis"] for e in events if e.get("monetary_basis")
+        )
         launch[row["target_launch_compatibility"]] += 1
         exact_signatures[row["exact_history_signature"]] += 1
         cluster_sizes[row["cluster_id"]] = row["cluster_size"]
@@ -306,8 +367,12 @@ def write_research_report(
             "unknown state": row["unknown_state_count"] > 0,
             "names-only window exclusion": "names_only" in k4_reason,
             "insufficient context exclusion": "insufficient_history" in k4_reason,
-            "different package launch exclusion": row["target_launch_compatibility"]
-            == "different",
+            "sandbox changed with same package version": "sandbox_changed_same_version"
+            in (window_decisions["2"].get("failed_checks") or []),
+            "flapping in window": any(
+                "flapping_in_window" in (value.get("failed_checks") or [])
+                for value in window_decisions.values()
+            ),
             "eligible window with earlier chain break": row["eligible_k2"]
             and prior_break,
             "observed oscillation": is_flapping,
@@ -322,10 +387,55 @@ def write_research_report(
             "target with block-tier finding": (finding.get("after_block") or 0) > 0,
         }
         for label, matches in criteria.items():
-            if matches and label not in examples and identity not in used_examples:
+            prefix = row["publisher_name_prefix"]
+            if (
+                matches
+                and label not in examples
+                and identity not in used_examples
+                and (prefix is None or prefix not in used_example_prefixes)
+            ):
                 examples[label] = (row, events)
                 used_examples.add(identity)
+                if prefix is not None:
+                    used_example_prefixes.add(prefix)
                 break
+    scanner_provenance = ""
+    if rescan_dir is not None:
+        from .scanner import rescan_ruleset
+
+        scanner_provenance = f" (ruleset `{rescan_ruleset(rescan_dir)}`)"
+    upstream_pattern_set = json.loads(
+        raw_manifest_path.read_text(encoding="utf-8")
+    ).get("patternSet")
+    upstream_parts = []
+    for k in (2, 4):
+        # Distinct name: ``targets`` already holds target timestamps.
+        target_count = upstream_coverage[(k, "targets")]
+        if target_count:
+            upstream_parts.append(
+                f"for k≥{k} targets, upstream `scans.jsonl` (pattern set "
+                f"`{upstream_pattern_set}`) covers both sides of "
+                f"{upstream_coverage[(k, 'scans')]:,} of {target_count:,} "
+                f"({upstream_coverage[(k, 'scans')] / target_count:.1%}) and "
+                f"upstream LLM "
+                f"classifications cover both sides of "
+                f"{upstream_coverage[(k, 'classifications')]:,} "
+                f"({upstream_coverage[(k, 'classifications')] / target_count:.1%})"
+            )
+    upstream_summary = (
+        "Upstream evidence coverage: " + "; ".join(upstream_parts) + "."
+        if upstream_parts
+        else ""
+    )
+    launch_summary = (
+        "Among targets with different launch configurations, differing paths "
+        f"are classified as `{dict(sorted(launch_classes.items()))}` "
+        "(observer runtime = HISTOR sandbox `observer`/`image`/`imageTag`). "
+        "This decomposition is diagnostic; the blocking rule is unchanged "
+        "pending a researcher decision."
+        if launch_classes
+        else ""
+    )
     with distribution_path.open(encoding="utf-8", newline="") as stream:
         distribution = list(csv.DictReader(stream))
     with (distribution_path.parent / "exclusion_reasons.csv").open(
@@ -366,7 +476,8 @@ def write_research_report(
         f"identities and {modifications:,} recorded modification events. Source "
         f"data are observations, not a complete release history. The window "
         f"counts below are structural decisions under the rules documented in "
-        f"ADR 002. They are not labels or proof of training sufficiency.",
+        f"ADRs 002–004, with R1 as the primary version definition. They are "
+        f"not labels or proof of training sufficiency.",
         "",
         "## Source and provenance",
         "",
@@ -395,14 +506,21 @@ def write_research_report(
             "",
             "A distinct definition is a full canonicalized tool object hash. "
             "Chronological states retain reversions; a modification event and "
-            "a distinct definition are different units. The primary target is "
-            "the latest recorded substantive or uncertain modification. k "
-            "includes that target and its actual immediate predecessor. "
-            "Earlier context is selected from substantive states, and unknown "
-            "transitions or incompatible recorded launch settings are not "
-            "bridged. Unrecognized changes are conservatively substantive; "
-            "only a narrow tool-count description pattern is treated as "
-            "trivial.",
+            "a distinct definition are different units. Under the primary R1 "
+            "definition (ADR 002), a modification is trivial by the stage-2 05 "
+            "rule (only whitespace, digits or date/number punctuation changed), "
+            "with two exceptions that are always substantive: a monetary number "
+            "edit (a changed number with an attached currency marker, or a "
+            "pricing word in the same clause within 40 characters; dates and "
+            "clock times excluded; ADR 002 §2) and any change touching a "
+            "definition with hidden characters (ADR 002 §3). "
+            "Versions are the segment's first observed definition plus the "
+            "definition after each substantive change; trivial edits are merged "
+            "and recorded on the transition. The primary target is the latest "
+            "R1-substantive modification and is never replaced by an older one. "
+            "Window checks (ADR 003) are applied to the last k versions only; "
+            "unknown transitions are never bridged. The every-change definition "
+            "is reported alongside as a sensitivity analysis.",
             "",
             "Independent window decisions start from the candidate population. "
             "The funnel separately shows nested structural gates and simulated "
@@ -411,44 +529,23 @@ def write_research_report(
             "scanner finding, classification or annotation determines "
             "structural eligibility.",
             "",
-            "| Rule | Decision | k=2 excluded | k=4 excluded |",
+            "| Reason code | Meaning | k=2 failing | k=4 failing |",
             "| --- | --- | ---: | ---: |",
-            f"| W01 | No substantive target | "
-            f"{exclusions.get(('no_substantive_target', 2), 0):,} | "
-            f"{exclusions.get(('no_substantive_target', 4), 0):,} |",
-            f"| W02 | Unknown selected state | "
-            f"{exclusions.get(('unresolved_state', 2), 0):,} | "
-            f"{exclusions.get(('unresolved_state', 4), 0):,} |",
-            f"| W03 | Names-only transition | "
-            f"{exclusions.get(('names_only', 2), 0):,} | "
-            f"{exclusions.get(('names_only', 4), 0):,} |",
-            f"| W04 | Chain break crossed | "
-            f"{exclusions.get(('server_chain_break', 2), 0):,} | "
-            f"{exclusions.get(('server_chain_break', 4), 0):,} |",
-            f"| W05 | Different recorded launch configuration | "
-            f"{exclusions.get(('launch_configuration_changed', 2), 0):,} | "
-            f"{exclusions.get(('launch_configuration_changed', 4), 0):,} |",
-            f"| W06 | Insufficient recorded context | "
-            f"{exclusions.get(('insufficient_history', 2), 0):,} | "
-            f"{exclusions.get(('insufficient_history', 4), 0):,} |",
+            *[
+                f"| `{code}` | {REASON_MEANINGS[code]} | "
+                f"{exclusions.get((code, 2), 0):,} | "
+                f"{exclusions.get((code, 4), 0):,} |"
+                for code in REASON_CODES
+            ],
             "",
-            "Exclusions overlap; rule counts cannot be added to obtain the total.",
-            "The `beyond_history_bound` category in the exclusion CSV applies "
-            "when k exceeds a candidate's computed evaluation bound; it is "
-            "not an additional observed data-quality defect.",
-            "",
-            "W01 selects the latest recorded substantive or uncertain change; "
-            "no earlier target substitutes for an unresolved latest target. "
-            "W02–W04 prevent a selected window from crossing an unresolved "
-            "state, names-only event or broken digest chain. A break before "
-            "the selected window does not exclude a verified suffix; see the "
-            "earlier-chain-break example below. W05 blocks a transition with "
-            "known different package launch configurations; missing launch "
-            "evidence stays unknown. W06 requires enough recorded context. "
-            "A same-time ambiguity, a source-summary/definition contradiction "
-            "or an unknown target also blocks the affected window. These "
-            "conditions are evaluated from event issues in `windows.py`; "
-            "zero counts here do not prove they cannot occur in other snapshots.",
+            "Each count is an independent per-check failure count: a window that "
+            "fails several checks is counted under each, so the rows cannot be "
+            "added. `check_overlap.csv` gives the exact combinations and "
+            "`eligibility_funnel.csv` the fixed-order funnel, which removes each "
+            "window at its first failed check in the order above. The "
+            "`beyond_history_bound` category in the exclusion CSV applies when "
+            "k exceeds a candidate's computed evaluation bound; it is not an "
+            "observed data-quality defect.",
             "",
             "### Nested structural funnel and deduplication simulation",
             "",
@@ -466,7 +563,7 @@ def write_research_report(
         label = (
             "structural context"
             if item["stage_id"] == "nested_history"
-            else "simulated deduplication"
+            else "seeded representatives"
         )
         lines.append(
             f"| {label} | {item['history_length']} | "
@@ -479,11 +576,12 @@ def write_research_report(
             "",
             "## History length and diversity",
             "",
-            "Leakage clusters connect histories sharing a selected definition "
-            "or a documented numeric-description template, transitively. They "
-            "are conservative grouping estimates, not established "
-            "statistically independent samples. Longer-window counts use the "
-            "same target as shorter suffixes.",
+            "Leakage clusters (ADR 004) join histories whose primary-window "
+            "version sequences are identical or identical after replacing "
+            "numbers with <N> and collapsing whitespace, transitively. They are "
+            "duplicate groupings, not established statistically independent "
+            "samples; server/cluster components are a stricter grouping. "
+            "Longer-window counts use the same target as shorter suffixes.",
             "",
             "| k | Exact maximum k | Eligible tools (≥k) | Leakage clusters | "
             "Servers | "
@@ -552,7 +650,11 @@ def write_research_report(
         [
             "",
             f"Mechanical A→B→A→B→A oscillation was observed in {flapping:,} "
-            f"candidate histories. Its cause is unknown; no automatic exclusion "
+            f"candidate histories. The upstream README notes that a list "
+            f"differing per session shows up as changes alternating between two "
+            f"digests, so oscillation may reflect session variance rather than "
+            f"releases; the cause of each case is not established and no "
+            f"automatic exclusion "
             f"is applied. "
             f"There are {reversion_events:,} observed reversion events across "
             f"{histories_with_reversions:,} candidate histories. "
@@ -602,6 +704,7 @@ def write_research_report(
     lines.extend(
         [
             "",
+            *_concentration_lines(concentration_path),
             "Representative selection is deterministic and occurs before cap "
             "simulations. Missing publisher prefixes are not capped as if they "
             "were one verified publisher. Configured caps are sensitivity "
@@ -683,14 +786,21 @@ def write_research_report(
             f"classified as trivial. {patterns['unresolved_events']:,} events "
             f"could not be resolved for this analysis.",
         )
-    if revisions.get("trivial_tool_counter", 0) == 0:
         insert_at = lines.index("## Temporal characteristics") - 1
-        lines.insert(
-            insert_at,
-            "The standalone counter rule identified no trivial modification "
-            "events. Numeric-description templates are grouping candidates "
-            "only; their changes remain substantive or uncertain pending review.",
-        )
+        lines[insert_at:insert_at] = _change_class_lines(patterns, distinct_k4)
+    insert_at = lines.index("## Temporal characteristics") - 1
+    lines.insert(
+        insert_at,
+        f"Under R1, {r1_classes.get('trivial', 0):,} recorded modifications are "
+        f"trivial and {r1_classes.get('substantive', 0):,} substantive. "
+        f"{sum(monetary_bases.values()):,} otherwise 05-trivial modifications "
+        f"are substantive under the monetary amendment (currency marker "
+        f"{monetary_bases.get('currency', 0):,}, pricing word "
+        f"{monetary_bases.get('pricing_word', 0):,}; recorded per event as "
+        f"`monetary_basis`). Trivial does not mean benign: digits can still "
+        f"encode limits, ports or version pins, which the owner kept trivial "
+        f"(ADR 002, other numeric categories).",
+    )
     for source in sorted(durations):
         values = durations[source]
         delta = intervals[source]
@@ -739,7 +849,10 @@ def write_research_report(
             "",
             "## Scanner, classification and field coverage",
             "",
-            f"Target-level scanner summary: `{dict(scanner)}`. WARDEN finding "
+            f"Target-level scanner summary from the local WARDEN rescan"
+            f"{scanner_provenance}: `{dict(scanner)}`. This is a local re-run "
+            f"over every toolset, not upstream HISTOR scan evidence. "
+            f"{upstream_summary} WARDEN finding "
             f"identity is rule and location; changed messages remain persistent "
             f"and original-scan span comparison is available only when both "
             f"original scans exist. Counts are candidate-target or "
@@ -813,7 +926,7 @@ def write_research_report(
             f"differing recorded launch metadata is evidence only; null or "
             f"multiple configurations remain unknown. Different recorded "
             f"configurations block the affected transition under this "
-            f"conservative analysis.",
+            f"conservative analysis. {launch_summary}",
             f"The earliest non-null extras-change destination was observed at "
             f"{audit_context['earliest_extras_change'] or 'unavailable'}; the "
             f"earliest non-null package extras observation was at "
@@ -985,6 +1098,9 @@ def write_research_report(
             "categories indicate no matching category was found by the "
             "mechanical selection, not proof that none exists.",
             "",
+            *_spec_sections(
+                distribution, max_k_path, original_audit_dir, raw_manifest_path
+            ),
             "## Research feasibility and limitations",
             "",
             "The distribution and leakage groups quantify structural "
@@ -998,8 +1114,12 @@ def write_research_report(
             "group unrelated tools. Publisher/repository relationships and "
             "more general template similarity require further review.",
             "",
-            "The observation period is short and left-censored; updates "
-            "between polls may be missed. Tool renames are not linked. Package "
+            f"The observation window is {_window_days(raw_manifest_path):.1f} days "
+            "(about 53) and left-censored: V1 is the first observed "
+            "definition, not the original release, and updates between polls "
+            "may be missed. HISTOR reads from a single anonymous client without "
+            "credentials, so lists that differ by user, account or region are "
+            "not seen. Tool renames are not linked. Package "
             "launch compatibility and historical source type may be uncertain. "
             "Extras linkage is limited to exact recorded timestamp matches, "
             "and scanner and classifier coverage are not equivalent to ground "
@@ -1019,3 +1139,291 @@ def write_research_report(
         "examples": len(examples),
         "flapping_histories": flapping,
     }
+
+
+def _change_class_lines(patterns: dict, distinct_k4: Counter) -> list[str]:
+    """Describe change-form classes; mechanical never means trivial or benign."""
+    classes = patterns.get("change_classes")
+    if not classes:
+        return []
+    total = sum(classes.values())
+    mechanical = set(patterns.get("mechanical_classes", []))
+    lines = [
+        "",
+        "Mutually exclusive change-form classes over resolved recorded "
+        "modifications (form only; mechanical edits can still change limits "
+        "or behaviour and are not classified as trivial):",
+        "",
+        "| Change form | Events | Share | Mechanical form |",
+        "| --- | ---: | ---: | --- |",
+    ]
+    for name, count in sorted(classes.items(), key=lambda item: -item[1]):
+        lines.append(
+            f"| {name} | {count:,} | {count / total:.1%} | "
+            f"{'yes' if name in mechanical else 'no'} |"
+        )
+    windows = patterns.get("primary_windows")
+    if windows:
+        lines.extend(
+            [
+                "",
+                "Primary windows by change form. Strict windows have k distinct "
+                "definitions joined by k−1 non-mechanical changes; this is an "
+                "upper bound on meaningful histories pending semantic review.",
+                "",
+                "| k | Windows | All mechanical | ≥1 non-mechanical | Strict | "
+                "Distinct definitions |",
+                "| ---: | ---: | ---: | ---: | ---: | --- |",
+            ]
+        )
+        for k, item in sorted(windows.items(), key=lambda pair: int(pair[0])):
+            distinct = ", ".join(
+                f"{n}: {c:,}" for n, c in sorted(item["distinct_definitions"].items())
+            )
+            lines.append(
+                f"| {k} | {item.get('windows', 0):,} | "
+                f"{item.get('all_mechanical', 0):,} | "
+                f"{item.get('any_non_mechanical', 0):,} | "
+                f"{item.get('strict_distinct_non_mechanical', 0):,} | {distinct} |"
+            )
+    if distinct_k4:
+        lines.extend(
+            [
+                "",
+                "Window length counts states, including reversions. Distinct "
+                "definitions in eligible k=4 windows: "
+                + ", ".join(f"{n}: {c:,}" for n, c in sorted(distinct_k4.items()))
+                + ".",
+            ]
+        )
+    return lines
+
+
+def _concentration_lines(path: Path | None) -> list[str]:
+    """Summarize concentration and server/cluster groups when supplied."""
+    if path is None:
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))["lengths"]
+    lines = [
+        "Concentration and grouping units. Server/cluster components keep tools "
+        "that share a server or a leakage cluster together; same-server tools "
+        "usually change in the same server event. Components are a grouping "
+        "estimate, not proof of independence; prefixes are proxies.",
+        "",
+        "| k | Tools | Leakage clusters | Server/cluster components | "
+        "Top prefix (share) | Top-10 prefix share | Top-10 server share |",
+        "| ---: | ---: | ---: | ---: | --- | ---: | ---: |",
+    ]
+    for k, item in sorted(data.items(), key=lambda pair: int(pair[0])):
+        top = item["top_publisher_name_prefixes"]
+        leader = f"{_safe(top[0]['value'])} ({top[0]['share']:.1%})" if top else "—"
+        lines.append(
+            f"| {k} | {item['tools']:,} | {item['leakage_clusters']:,} | "
+            f"{item['server_cluster_components']:,} | {leader} | "
+            f"{item['top10_publisher_prefix_share']:.1%} | "
+            f"{item['top10_server_share']:.1%} |"
+        )
+    if "4" in data:
+        lines.extend(["", "Largest k≥4 leakage clusters:", ""])
+        for cluster in data["4"]["largest_clusters"]:
+            names = ", ".join(f"`{_safe(n)}`" for n in cluster["tool_names"])
+            lines.append(
+                f"- {cluster['members']:,} members on "
+                f"{cluster['distinct_servers']:,} servers; "
+                f"{cluster['distinct_tool_names']:,} tool name(s): {names}"
+            )
+    lines.append("")
+    return lines
+
+
+def _window_days(raw_manifest_path: Path) -> float:
+    manifest = json.loads(raw_manifest_path.read_text(encoding="utf-8"))
+
+    def parse(value: str) -> datetime:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+    return (
+        parse(manifest["changesUntil"]) - parse(manifest["changesFrom"])
+    ).total_seconds() / 86400
+
+
+def _block_reconciliation(audit_dir: Path) -> dict:
+    """Split the stage-2 new block-tier instances into added and modified tools."""
+    instances: Counter = Counter()
+    tools: dict[str, set] = defaultdict(set)
+    path = audit_dir / "03_scanner_candidates_full.jsonl"
+    for record in jsonl_records(path):
+        if (
+            record["scanner"] == "WARDEN"
+            and record["status"] == "NEW"
+            and record["tier_or_severity"] == "block"
+        ):
+            kind = "added" if record["tool_change"] == ["ADDED"] else "modified"
+            instances[kind] += 1
+            tools[kind].add((record["serverId"], record["tool"]))
+    return {
+        "instances": dict(instances),
+        "tools": {kind: len(values) for kind, values in tools.items()},
+        "union": len(tools["added"] | tools["modified"]),
+        "both": len(tools["added"] & tools["modified"]),
+    }
+
+
+def _spec_sections(
+    distribution: list[dict],
+    max_k_path: Path | None,
+    audit_dir: Path,
+    raw_manifest_path: Path,
+) -> list[str]:
+    """Definition comparison, Max-K (R8) and the R10 block reconciliation."""
+    lines = [
+        "## Version definitions: R1 primary and every-change sensitivity",
+        "",
+        "R1 (primary) merges trivial edits (stage-2 05 rule; monetary number "
+        "edits and hidden-character changes always substantive) into the "
+        "surrounding version. The "
+        "every-change definition counts each observed change and is reported "
+        "as a sensitivity analysis. Both apply identical window checks.",
+        "",
+        "| Source | k | R1 eligible | R1 representatives | Every-change eligible |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for row in distribution:
+        if int(row["history_length"]) in {2, 3, 4, 5, 6, 10, 20}:
+            lines.append(
+                f"| {row['source_type']} | {row['history_length']} | "
+                f"{int(row['cumulative_eligible_count']):,} | "
+                f"{int(row['cumulative_representatives']):,} | "
+                f"{int(row['cumulative_eligible_conservative']):,} |"
+            )
+    lines.append("")
+    if max_k_path is not None:
+        result = json.loads(max_k_path.read_text(encoding="utf-8"))
+        minimum = result["minimum_independent_clusters"]
+        lines.extend(
+            [
+                "## Maximum history length (R8)",
+                "",
+                f"Rule declared in configuration before the run: the largest K "
+                f"with at least N = {minimum:,} independent groups. **Primary "
+                f"unit:** server-level groups (connected components of tools "
+                f"sharing a server or a duplicate cluster). **Secondary unit:** "
+                f"seeded duplicate-cluster representatives after a server cap of "
+                f"{result['secondary']['server_cap']}. Groups are a grouping "
+                f"estimate, not proof of statistical independence.",
+                "",
+                "| Unit | Source | Max K | Groups at K | Groups at K+1 |",
+                "| --- | --- | ---: | ---: | ---: |",
+            ]
+        )
+        for arm in ("primary", "secondary"):
+            for source, value in result[arm]["max_k"].items():
+                counts = result[arm]["counts"][source]
+                at = counts.get(str(value), 0) if value else 0
+                after = counts.get(str(value + 1), 0) if value else 0
+                lines.append(
+                    f"| {arm} | {source} | "
+                    f"{value if value is not None else 'none'} | {at:,} | {after:,} |"
+                )
+        lines.append("")
+    blocks = _block_reconciliation(audit_dir)
+    instances, tools = blocks["instances"], blocks["tools"]
+    lines.extend(
+        [
+            "## Stage-2 block-tier reconciliation (R10)",
+            "",
+            f"The stage-2 audit's {sum(instances.values()):,} new block-tier "
+            f"WARDEN instances on {blocks['union']:,} tools split into "
+            f"{instances.get('added', 0):,} instances on "
+            f"{tools.get('added', 0):,} newly added tools and "
+            f"{instances.get('modified', 0):,} instances on "
+            f"{tools.get('modified', 0):,} modified tools; {blocks['both']:,} "
+            f"tools appear in both groups. Added tools are not versions in "
+            f"this study's scope, so the modified-tool count is the relevant "
+            f"one here. No code was adjusted to reproduce these numbers.",
+            "",
+        ]
+    )
+    return lines
+
+
+def write_examples(table_path: Path, output_path: Path, limit: int = 30) -> dict:
+    """Write at most ``limit`` real examples covering every reason code (R11).
+
+    One rejected example per reason code is chosen first, then accepted
+    examples at several lengths. Records reference digests and change IDs
+    only; no tool text is copied.
+    """
+    if output_path.exists():
+        raise FileExistsError(f"refusing to overwrite examples: {output_path}")
+    wanted = [("rejected", code) for code in REASON_CODES] + [
+        ("accepted", k) for k in (2, 3, 4, 5, 10)
+    ]
+    chosen: dict[tuple, dict] = {}
+    used: set[tuple[str, str]] = set()
+    columns = [
+        "server_id",
+        "tool_name",
+        "source_group",
+        "publisher_name_prefix",
+        "target_change_id",
+        "target_before_digest",
+        "target_after_digest",
+        "max_eligible_k",
+        "windows_json",
+    ]
+    for batch in pq.ParquetFile(table_path).iter_batches(columns=columns):
+        for row in batch.to_pylist():
+            identity = (row["server_id"], row["tool_name"])
+            if identity in used:
+                continue
+            windows = json.loads(row["windows_json"])
+            for kind, value in wanted:
+                if (kind, value) in chosen:
+                    continue
+                if kind == "accepted":
+                    hit = row["max_eligible_k"] == value
+                    k = value
+                else:
+                    k = next(
+                        (
+                            int(n)
+                            for n, w in sorted(windows.items(), key=lambda i: int(i[0]))
+                            if value in (w.get("failed_checks") or [])
+                        ),
+                        None,
+                    )
+                    hit = k is not None
+                if not hit:
+                    continue
+                decision = windows[str(k)]
+                chosen[(kind, value)] = {
+                    "example": f"{kind}:{value}",
+                    "server_id": row["server_id"],
+                    "tool_name": row["tool_name"],
+                    "source_group": row["source_group"],
+                    "publisher_name_prefix": row["publisher_name_prefix"],
+                    "target_change_id": row["target_change_id"],
+                    "target_before_digest": row["target_before_digest"],
+                    "target_after_digest": row["target_after_digest"],
+                    "max_eligible_k": row["max_eligible_k"],
+                    "window_length": k,
+                    "eligible": decision["eligible"],
+                    "failed_checks": decision.get("failed_checks", []),
+                    "state_references": [
+                        [s["change_id"], s["side"], s["toolset_digest"]]
+                        for s in decision["states"]
+                    ],
+                }
+                used.add(identity)
+                break
+        if len(chosen) == len(wanted):
+            break
+    records = [chosen[key] for key in wanted if key in chosen][:limit]
+    with output_path.open("x", encoding="utf-8") as stream:
+        for record in records:
+            stream.write(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")
+    missing = [
+        f"{kind}:{value}" for kind, value in wanted if (kind, value) not in chosen
+    ]
+    return {"examples": len(records), "not_found": missing}

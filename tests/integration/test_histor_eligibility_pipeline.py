@@ -45,7 +45,17 @@ def test_end_to_end_reversion_is_reproducible(tmp_path) -> None:
                 "fromToolSetDigest": before,
                 "toToolSetDigest": after,
                 "summaryJson": json.dumps(
-                    {"detail": "full", "modified": [{"tool": "t"}]}
+                    {
+                        "detail": "full",
+                        "modified": [
+                            {
+                                "tool": "t",
+                                "fields": {
+                                    "description": [["-", before], ["+", after]]
+                                },
+                            }
+                        ],
+                    }
                 ),
             }
         )
@@ -72,12 +82,12 @@ def test_end_to_end_reversion_is_reproducible(tmp_path) -> None:
     assert write_histories(changes, index, histories)["histories"] == 1
     metadata = {"s": {"source_type": "remote"}}
     scans = {"a": {}, "b": {}, "c": {}}
-    write_assessments(histories, assessment, metadata, {}, scans)
-    write_assessments(histories, assessment2, metadata, {}, scans)
+    write_assessments(histories, assessment, metadata, {}, scans, {})
+    write_assessments(histories, assessment2, metadata, {}, scans, {})
     assert (
         pq.read_table(assessment).to_pylist() == pq.read_table(assessment2).to_pylist()
     )
-    build_clusters(assessment, index, toolsets, clusters)
+    build_clusters(assessment, index, toolsets, clusters, 42)
     write_annotation_coverage(assessment, changes, extras_changes, extras, annotations)
     write_scanner_coverage(histories, assessment, scanner, scans)
     write_field_coverage(assessment, index, toolsets, fields)

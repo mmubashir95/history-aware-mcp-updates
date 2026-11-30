@@ -63,12 +63,9 @@ def validate_tool_table(history_path: Path, output_path: Path) -> dict[str, int]
         if target_id not in by_id:
             raise ValueError(f"target not found for {identity!r}")
         target_index, target = by_id[target_id]
+        # R1 primary: the target is the latest R1-substantive modification.
         if any(
-            event["recorded_modification"]
-            and (
-                event["revision_kind"] not in {"trivial_tool_counter", "unchanged"}
-                or "summary_definition_mismatch" in event["issues"]
-            )
+            event.get("r1_class") == "substantive"
             for event in events[target_index + 1 :]
         ):
             raise ValueError(f"target is not latest candidate for {identity!r}")
@@ -79,32 +76,20 @@ def validate_tool_table(history_path: Path, output_path: Path) -> dict[str, int]
             raise ValueError(f"target reference mismatch for {identity!r}")
         windows = json.loads(row["windows_json"])
         maximum = row["max_eligible_k"]
-        eligible = sorted(int(k) for k, value in windows.items() if value["eligible"])
-        if eligible != list(range(2, maximum + 1)):
-            raise ValueError(f"non-nested eligibility for {identity!r}")
-        for k in eligible:
-            states = windows[str(k)]["states"]
-            if len(states) != k:
-                raise ValueError(f"window length mismatch for {identity!r}")
-            if k > 2 and windows[str(k - 1)]["states"] != states[-(k - 1) :]:
-                raise ValueError(f"non-nested states for {identity!r}")
-            for state in states:
-                if state["change_id"] not in by_id:
-                    raise ValueError(f"unknown state reference for {identity!r}")
-                position, event = by_id[state["change_id"]]
-                side = state["side"]
-                if side not in {"before", "after"} or position > target_index:
-                    raise ValueError(f"invalid or post-target state for {identity!r}")
-                if (state["toolset_digest"], state["definition_hash"]) != (
-                    event[f"{side}_digest"],
-                    event[f"{side}_hash"],
-                ):
-                    raise ValueError(f"state reference mismatch for {identity!r}")
-            if (
-                states[-2]["toolset_digest"] != target["before_digest"]
-                or states[-1]["toolset_digest"] != target["after_digest"]
-            ):
-                raise ValueError(f"target predecessor mismatch for {identity!r}")
+        _check_windows(identity, windows, maximum, by_id, target_index, target, False)
+        if "windows_conservative_json" in row:
+            conservative_id = row["target_change_id_conservative"]
+            if conservative_id is not None:
+                c_index, c_target = by_id[conservative_id]
+                _check_windows(
+                    identity,
+                    json.loads(row["windows_conservative_json"]),
+                    row["max_eligible_k_conservative"],
+                    by_id,
+                    c_index,
+                    c_target,
+                    True,
+                )
         if "eligible_k2" in row:
             for k in range(2, 21):
                 if row[f"eligible_k{k}"] != windows[str(k)]["eligible"]:
@@ -136,3 +121,45 @@ def validate_tool_table(history_path: Path, output_path: Path) -> dict[str, int]
         "recorded_modifications": modifications,
         "eligible_k2": eligible_pairs,
     }
+
+
+def _check_windows(
+    identity: tuple,
+    windows: dict,
+    maximum: int,
+    by_id: dict,
+    target_index: int,
+    target: dict,
+    predecessor_is_target_before: bool,
+) -> None:
+    """Check nesting, lengths, references and the target pair of one arm."""
+    eligible = sorted(int(k) for k, value in windows.items() if value["eligible"])
+    if eligible != list(range(2, maximum + 1)):
+        raise ValueError(f"non-nested eligibility for {identity!r}")
+    for k, value in windows.items():
+        if not value["eligible"] and not value.get("failed_checks", [value["reason"]]):
+            raise ValueError(f"ineligible window without reason for {identity!r}")
+    for k in eligible:
+        states = windows[str(k)]["states"]
+        if len(states) != k:
+            raise ValueError(f"window length mismatch for {identity!r}")
+        if k > 2 and windows[str(k - 1)]["states"] != states[-(k - 1) :]:
+            raise ValueError(f"non-nested states for {identity!r}")
+        for state in states:
+            if state["change_id"] not in by_id:
+                raise ValueError(f"unknown state reference for {identity!r}")
+            position, event = by_id[state["change_id"]]
+            side = state["side"]
+            if side not in {"before", "after"} or position > target_index:
+                raise ValueError(f"invalid or post-target state for {identity!r}")
+            if (state["toolset_digest"], state["definition_hash"]) != (
+                event[f"{side}_digest"],
+                event[f"{side}_hash"],
+            ):
+                raise ValueError(f"state reference mismatch for {identity!r}")
+        if states[-1]["toolset_digest"] != target["after_digest"]:
+            raise ValueError(f"target version mismatch for {identity!r}")
+        if predecessor_is_target_before and (
+            states[-2]["toolset_digest"] != target["before_digest"]
+        ):
+            raise ValueError(f"target predecessor mismatch for {identity!r}")

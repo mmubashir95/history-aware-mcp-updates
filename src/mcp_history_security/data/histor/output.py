@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import statistics
+from datetime import datetime
 from itertools import groupby, zip_longest
 from pathlib import Path
 
@@ -10,7 +12,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .changes import change_version_metadata
-from .metadata import annotate_launch_evidence, launch_evidence
+from .metadata import (
+    annotate_launch_evidence,
+    launch_difference,
+    launch_documents,
+    launch_evidence,
+    source_group,
+)
 from .quality import flapping_indicator
 
 
@@ -88,6 +96,32 @@ def _history_counts(events: list[dict]) -> dict[str, int]:
     }
 
 
+def _days(start: str, end: str) -> float:
+    def parse(value: str) -> datetime:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+    return (parse(end) - parse(start)).total_seconds() / 86400
+
+
+def ratio_flapping_04(events: list[dict]) -> bool:
+    """Stage-2 audit 04's tool-level flag: >=2 revisions, half of them reversions.
+
+    Kept as a context field only (owner decision); window eligibility uses the
+    A→B→A→B alternation rule in ``windows.flapping_length``.
+    """
+    present = []
+    for event in events:
+        for key in ("before_hash", "after_hash"):
+            if event[key] is not None and (not present or present[-1] != event[key]):
+                present.append(event[key])
+    revisions = len(present) - 1
+    seen, reversions = {present[0]} if present else set(), 0
+    for value in present[1:]:
+        reversions += value in seen
+        seen.add(value)
+    return revisions >= 2 and reversions >= revisions / 2
+
+
 def assemble_tool_table(
     history_path: Path,
     assessment_path: Path,
@@ -135,6 +169,8 @@ def assemble_tool_table(
     fields = StateGroups(field_coverage_path)
     classifications = StateGroups(classification_path)
     launches = launch_evidence(package_observations_path)
+    documents = launch_documents(package_observations_path)
+    annotation_known = {"present", "absent", "null", "empty"}
     versions = change_version_metadata(changes_path)
     schema_fields = [
         ("server_id", pa.string()),
@@ -179,6 +215,34 @@ def assemble_tool_table(
         ("target_launch_compatibility", pa.string()),
         ("target_before_launch_signature", pa.string()),
         ("target_after_launch_signature", pa.string()),
+        ("source_group", pa.string()),
+        ("target_change_id_conservative", pa.int64()),
+        ("max_eligible_k_conservative", pa.int32()),
+        ("windows_conservative_json", pa.large_string()),
+        ("exact_cluster", pa.string()),
+        ("normalized_cluster", pa.string()),
+        ("is_representative", pa.bool_()),
+        ("cap_rank_server", pa.int64()),
+        ("cap_rank_publisher", pa.int64()),
+        ("target_observer_changed", pa.bool_()),
+        ("window_observer_changed", pa.bool_()),
+        ("window_configuration_changed", pa.bool_()),
+        ("prior_flagged", pa.bool_()),
+        ("target_new_block", pa.int64()),
+        ("target_new_advise", pa.int64()),
+        ("target_hidden_chars", pa.bool_()),
+        ("annotation_coverage", pa.float64()),
+        ("history_start", pa.string()),
+        ("history_end", pa.string()),
+        ("duration_days", pa.float64()),
+        ("median_version_gap_days", pa.float64()),
+        ("ratio_flapping_04", pa.bool_()),
+        ("r1_trivial_events", pa.int64()),
+        ("r1_substantive_events", pa.int64()),
+        ("target_launch_difference_class", pa.string()),
+        ("target_launch_difference_paths_json", pa.string()),
+        ("max_window_distinct_definitions", pa.int64()),
+        ("k4_window_distinct_definitions", pa.int64()),
         ("snapshot", pa.string()),
     ]
     schema_fields.extend(
@@ -224,6 +288,7 @@ def assemble_tool_table(
                 {"server_id": history["server_id"], "events": events},
                 assessment["source_type"],
                 launches,
+                documents,
             )
             target = next(
                 (
@@ -256,6 +321,49 @@ def assemble_tool_table(
                             ),
                         }
                     )
+            difference_class = None
+            difference_paths = None
+            if target is not None and target["launch_compatibility"] == "different":
+                difference_class, paths = launch_difference(
+                    documents[target["before_launch_signature"]],
+                    documents[target["after_launch_signature"]],
+                )
+                difference_paths = json.dumps(paths)
+            maximum = assessment["max_eligible_k"]
+            index_by_id = {e["change_id"]: i for i, e in enumerate(events)}
+            window_events = []
+            if maximum >= 2:
+                first = windows[str(maximum)]["states"][0]["change_id"]
+                window_events = events[index_by_id[first] : target_index + 1]
+            window_flags = {f for e in window_events for f in e.get("launch_flags", [])}
+            present_times = [
+                e["observed_at"]
+                for e in events
+                if e["before_status"] == "present" or e["after_status"] == "present"
+            ]
+            version_times = (
+                [s["observed_at"] for s in windows[str(maximum)]["states"]]
+                if maximum >= 2
+                else []
+            )
+            gaps = [_days(a, b) for a, b in zip(version_times, version_times[1:])]
+            target_findings = json.loads(scanner["target_findings_json"])
+            known_annotations = sum(
+                state["annotation_status"] in annotation_known
+                for state in annotation_states
+            )
+            # Window length counts states, including reversions; distinct
+            # definitions show how many different versions those states hold.
+            max_distinct = (
+                len({s["definition_hash"] for s in windows[str(maximum)]["states"]})
+                if maximum >= 2
+                else None
+            )
+            k4_distinct = (
+                len({s["definition_hash"] for s in windows["4"]["states"]})
+                if maximum >= 4
+                else None
+            )
             row = {
                 key: assessment[key]
                 for key in (
@@ -337,6 +445,54 @@ def assemble_tool_table(
                     "earlier_scanner_findings_status": scanner[
                         "earlier_findings_status"
                     ],
+                    "source_group": source_group(assessment["source_type"]),
+                    "target_change_id_conservative": assessment[
+                        "target_change_id_conservative"
+                    ],
+                    "max_eligible_k_conservative": assessment[
+                        "max_eligible_k_conservative"
+                    ],
+                    "windows_conservative_json": assessment[
+                        "windows_conservative_json"
+                    ],
+                    "exact_cluster": cluster["exact_cluster"],
+                    "normalized_cluster": cluster["normalized_cluster"],
+                    "is_representative": cluster["representative"],
+                    "cap_rank_server": cluster["cap_rank_server"],
+                    "cap_rank_publisher": cluster["cap_rank_publisher"],
+                    "target_observer_changed": "observer_changed"
+                    in (target or {}).get("launch_flags", []),
+                    "window_observer_changed": "observer_changed" in window_flags,
+                    "window_configuration_changed": "configuration_changed"
+                    in window_flags,
+                    "prior_flagged": scanner["prior_flagged"],
+                    "target_new_block": target_findings.get("new_block"),
+                    "target_new_advise": target_findings.get("new_advisory"),
+                    "target_hidden_chars": field_states[-1]["hidden_characters"]
+                    if field_states
+                    else None,
+                    "annotation_coverage": known_annotations / len(annotation_states)
+                    if annotation_states
+                    else None,
+                    "history_start": min(present_times) if present_times else None,
+                    "history_end": max(present_times) if present_times else None,
+                    "duration_days": _days(min(present_times), max(present_times))
+                    if present_times
+                    else None,
+                    "median_version_gap_days": statistics.median(gaps)
+                    if gaps
+                    else None,
+                    "ratio_flapping_04": ratio_flapping_04(events),
+                    "r1_trivial_events": sum(
+                        e.get("r1_class") == "trivial" for e in events
+                    ),
+                    "r1_substantive_events": sum(
+                        e.get("r1_class") == "substantive" for e in events
+                    ),
+                    "target_launch_difference_class": difference_class,
+                    "target_launch_difference_paths_json": difference_paths,
+                    "max_window_distinct_definitions": max_distinct,
+                    "k4_window_distinct_definitions": k4_distinct,
                     "snapshot": snapshot,
                 }
             )

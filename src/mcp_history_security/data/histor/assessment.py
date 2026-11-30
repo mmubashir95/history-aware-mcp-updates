@@ -12,21 +12,31 @@ import pyarrow.parquet as pq
 
 from .metadata import annotate_launch_evidence
 from .scanner import compare_findings
-from .windows import assess_windows
+from .windows import CONSERVATIVE, R1, assess_windows
 
 
-def assess_history(history: dict, metadata: dict, launches: dict, scans: dict) -> dict:
-    """Return structural decisions and independent metadata for one candidate."""
+def _max_eligible(windows: dict) -> int:
+    return max((int(k) for k, value in windows.items() if value["eligible"]), default=0)
+
+
+def assess_history(
+    history: dict, metadata: dict, launches: dict, scans: dict, documents: dict
+) -> dict:
+    """Return structural decisions and independent metadata for one candidate.
+
+    R1 is the primary version definition; the every-change ("conservative")
+    definition is computed alongside as a sensitivity analysis.
+    """
     source_type = metadata.get("source_type", "unknown")
-    annotate_launch_evidence(history, source_type, launches)
+    annotate_launch_evidence(history, source_type, launches, documents)
     events = history["events"]
     max_supported = max(
         20, 2 * sum(event["recorded_modification"] for event in events) + 2
     )
-    result = assess_windows(history, max_supported)
+    result = assess_windows(history, max_supported, R1)
     windows = result["windows"]
-    eligible_lengths = [int(k) for k, value in windows.items() if value["eligible"]]
-    max_eligible = max(eligible_lengths, default=0)
+    max_eligible = _max_eligible(windows)
+    conservative = assess_windows(history, max_supported, CONSERVATIVE)
     target = next(
         (event for event in events if event["change_id"] == result["target_change_id"]),
         None,
@@ -75,6 +85,11 @@ def assess_history(history: dict, metadata: dict, launches: dict, scans: dict) -
         "latest_observation_timestamp": events[-1]["observed_at"] if events else None,
         "max_eligible_k": max_eligible,
         "windows_json": json.dumps(windows, sort_keys=True, separators=(",", ":")),
+        "target_change_id_conservative": conservative["target_change_id"],
+        "max_eligible_k_conservative": _max_eligible(conservative["windows"]),
+        "windows_conservative_json": json.dumps(
+            conservative["windows"], sort_keys=True, separators=(",", ":")
+        ),
         "cluster_id": cluster_id,
         "quality_json": json.dumps(dict(quality), sort_keys=True),
         "revision_counts_json": json.dumps(dict(kinds), sort_keys=True),
@@ -90,7 +105,9 @@ def assess_history(history: dict, metadata: dict, launches: dict, scans: dict) -
     }
 
 
-def assessed_rows(history_path: Path, metadata: dict, launches: dict, scans: dict):
+def assessed_rows(
+    history_path: Path, metadata: dict, launches: dict, scans: dict, documents: dict
+):
     """Stream one assessment for each reconstructed tool identity."""
     file = pq.ParquetFile(history_path)
     for batch in file.iter_batches(batch_size=1000):
@@ -101,12 +118,21 @@ def assessed_rows(history_path: Path, metadata: dict, launches: dict, scans: dic
                 "events": json.loads(record["events_json"]),
             }
             yield assess_history(
-                history, metadata.get(record["server_id"], {}), launches, scans
+                history,
+                metadata.get(record["server_id"], {}),
+                launches,
+                scans,
+                documents,
             )
 
 
 def write_assessments(
-    history_path: Path, output: Path, metadata: dict, launches: dict, scans: dict
+    history_path: Path,
+    output: Path,
+    metadata: dict,
+    launches: dict,
+    scans: dict,
+    documents: dict,
 ) -> int:
     """Write preliminary assessments to a new Parquet file."""
     if output.exists():
@@ -126,6 +152,9 @@ def write_assessments(
             ("latest_observation_timestamp", pa.string()),
             ("max_eligible_k", pa.int32()),
             ("windows_json", pa.large_string()),
+            ("target_change_id_conservative", pa.int64()),
+            ("max_eligible_k_conservative", pa.int32()),
+            ("windows_conservative_json", pa.large_string()),
             ("cluster_id", pa.string()),
             ("quality_json", pa.string()),
             ("revision_counts_json", pa.string()),
@@ -139,7 +168,7 @@ def write_assessments(
     rows = []
     count = 0
     with pq.ParquetWriter(output, schema, compression="zstd") as writer:
-        for row in assessed_rows(history_path, metadata, launches, scans):
+        for row in assessed_rows(history_path, metadata, launches, scans, documents):
             rows.append(row)
             count += 1
             if len(rows) == 1000:

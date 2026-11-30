@@ -35,7 +35,7 @@ def test_report_funnel_separates_structural_and_deduplication_stages(tmp_path) -
     path.write_text(
         "stage_id,source_type,history_length,input_population,remaining_population\n"
         "nested_history,all,2,10,8\n"
-        "simulated_dedup,all,2,8,6\n"
+        "representatives,all,2,8,6\n"
         "window,all,2,10,8\n"
         "nested_history,npm,2,4,3\n"
         "nested_history,all,11,2,1\n",
@@ -44,7 +44,7 @@ def test_report_funnel_separates_structural_and_deduplication_stages(tmp_path) -
     result = _summary_funnel(path)
     assert [(row["stage_id"], row["input_population"]) for row in result] == [
         ("nested_history", "10"),
-        ("simulated_dedup", "8"),
+        ("representatives", "8"),
     ]
 
 

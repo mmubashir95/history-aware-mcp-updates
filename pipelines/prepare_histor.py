@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -64,11 +65,15 @@ def main() -> None:
     stages.add_argument("--classification-coverage", action="store_true")
     stages.add_argument("--selection-scenarios", action="store_true")
     stages.add_argument("--summarize", action="store_true")
+    stages.add_argument("--concentration-summary", action="store_true")
+    stages.add_argument("--max-k-rule", action="store_true")
+    stages.add_argument("--write-examples", action="store_true")
     stages.add_argument("--assemble-tool-table", action="store_true")
     stages.add_argument("--validate-tool-table", action="store_true")
     stages.add_argument("--research-report", action="store_true")
     stages.add_argument("--enrich-distribution", action="store_true")
     stages.add_argument("--write-manifest", action="store_true")
+    stages.add_argument("--relativize-manifest", action="store_true")
     stages.add_argument("--compare-parquet", action="store_true")
     stages.add_argument("--compare-definition-index", action="store_true")
     parser.add_argument("--definition-index", type=Path)
@@ -86,6 +91,13 @@ def main() -> None:
     parser.add_argument("--field-output", type=Path)
     parser.add_argument("--classification-output", type=Path)
     parser.add_argument("--scenario-output", type=Path)
+    parser.add_argument("--concentration-output", type=Path)
+    parser.add_argument("--concentration-input", type=Path)
+    parser.add_argument("--max-k-output", type=Path)
+    parser.add_argument("--max-k-input", type=Path)
+    parser.add_argument("--examples-output", type=Path)
+    parser.add_argument("--runtime-seconds", type=float)
+    parser.add_argument("--warden-dir", type=Path)
     parser.add_argument("--rescan-dir", type=Path)
     parser.add_argument("--statistics-dir", type=Path)
     parser.add_argument("--annotation-input", type=Path)
@@ -101,6 +113,11 @@ def main() -> None:
     parser.add_argument("--audit-dir", type=Path)
     parser.add_argument("--report-output", type=Path)
     parser.add_argument("--manifest-output", type=Path)
+    parser.add_argument("--manifest-input", type=Path)
+    parser.add_argument(
+        "--path-note",
+        help="note recorded as path_rewrite_note by --relativize-manifest",
+    )
     parser.add_argument("--source-baseline", type=Path)
     parser.add_argument("--left-input", type=Path)
     parser.add_argument("--right-input", type=Path)
@@ -184,6 +201,7 @@ def main() -> None:
             )
         from mcp_history_security.data.histor.assessment import write_assessments
         from mcp_history_security.data.histor.metadata import (
+            launch_documents,
             launch_evidence,
             server_metadata,
         )
@@ -196,6 +214,7 @@ def main() -> None:
             server_metadata(raw / "servers.jsonl"),
             launch_evidence(raw / "package_observations.jsonl"),
             load_rescans(args.rescan_dir),
+            launch_documents(raw / "package_observations.jsonl"),
         )
         print(json.dumps({"candidate_tools": count}))
         return
@@ -221,6 +240,7 @@ def main() -> None:
                     args.definition_index,
                     Path(dataset["raw_path"]) / "toolsets.jsonl",
                     args.cluster_output,
+                    config["reproducibility"]["random_seed"],
                     cache_bytes,
                 )
             )
@@ -257,6 +277,7 @@ def main() -> None:
             args.history_input,
             Path(dataset["raw_path"]) / "toolsets.jsonl",
             args.revision_pattern_output,
+            args.assessment_input,
         )
         print(json.dumps(result))
         return
@@ -386,6 +407,60 @@ def main() -> None:
         write_scenarios(args.scenario_output, rows)
         print(json.dumps({"scenario_rows": len(rows)}))
         return
+    if args.max_k_rule:
+        if any(
+            value is None
+            for value in (args.assessment_input, args.cluster_input, args.max_k_output)
+        ):
+            parser.error("--max-k-rule requires assessment, cluster, and output paths")
+        from mcp_history_security.data.histor.statistics import max_k_rule
+
+        rule = config["eligibility"]
+        result = max_k_rule(
+            args.assessment_input,
+            args.cluster_input,
+            rule["minimum_independent_clusters"],
+            rule["max_k_server_cap"],
+            args.max_k_output,
+        )
+        print(
+            json.dumps(
+                {
+                    "primary": result["primary"]["max_k"],
+                    "secondary": result["secondary"]["max_k"],
+                }
+            )
+        )
+        return
+    if args.write_examples:
+        if args.tool_table is None or args.examples_output is None:
+            parser.error("--write-examples requires --tool-table and --examples-output")
+        from mcp_history_security.data.histor.report import write_examples
+
+        print(json.dumps(write_examples(args.tool_table, args.examples_output)))
+        return
+    if args.concentration_summary:
+        if any(
+            value is None
+            for value in (
+                args.assessment_input,
+                args.cluster_input,
+                args.concentration_output,
+            )
+        ):
+            parser.error(
+                "--concentration-summary requires assessment, cluster, and output paths"
+            )
+        from mcp_history_security.data.histor.statistics import concentration_summary
+
+        result = concentration_summary(
+            args.assessment_input,
+            args.cluster_input,
+            config["sampling"]["scenario_history_lengths"],
+            args.concentration_output,
+        )
+        print(json.dumps({"lengths": sorted(result["lengths"], key=int)}))
+        return
     if args.summarize:
         if any(
             value is None
@@ -488,6 +563,9 @@ def main() -> None:
             args.report_output,
             args.annotation_change_input,
             args.revision_pattern_input,
+            args.concentration_input,
+            args.rescan_dir,
+            args.max_k_input,
         )
         print(json.dumps(result))
         return
@@ -533,11 +611,27 @@ def main() -> None:
         from mcp_history_security.data.histor.validate import validate_tool_table
 
         counts = validate_tool_table(args.history_input, args.tool_table)
+        source_manifest = json.loads(
+            (Path(dataset["raw_path"]) / "manifest.json").read_text(encoding="utf-8")
+        )
+        window_days = (
+            datetime.fromisoformat(
+                source_manifest["changesUntil"].replace("Z", "+00:00")
+            )
+            - datetime.fromisoformat(
+                source_manifest["changesFrom"].replace("Z", "+00:00")
+            )
+        ).total_seconds() / 86400
         limitations = [
             "Decompressed JSONL hashes cannot be verified against gzip hashes.",
             "Publisher prefixes and source types use current server metadata.",
             "Launch, annotation and scanner coverage may be unknown.",
             "Leakage clusters are approximate and do not prove independence.",
+            f"The observation window is {window_days:.1f} days "
+            f"({source_manifest['changesFrom']} to {source_manifest['changesUntil']}).",
+            "V1 is the first observed definition, not the original release.",
+            "Tool renames are not linked (a rename is a removal plus an addition).",
+            "HISTOR reads from a single anonymous client without credentials.",
             "Independent review and complete acceptance verification are pending.",
         ]
         auxiliary = [args.history_input, *args.auxiliary_input]
@@ -559,6 +653,27 @@ def main() -> None:
                     "05_revision_substance.json",
                 )
             )
+        provenance = None
+        if args.rescan_dir is not None:
+            from mcp_history_security.data.histor.scanner import (
+                rescan_ruleset,
+                warden_version,
+            )
+
+            raw_manifest = json.loads(
+                (Path(dataset["raw_path"]) / "manifest.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            # The rescan is a local re-run, not upstream HISTOR scan evidence.
+            provenance = {
+                "source": "local WARDEN rescan of all toolsets",
+                "rescan_ruleset": rescan_ruleset(args.rescan_dir),
+                "upstream_pattern_set": raw_manifest.get("patternSet"),
+                "warden_version": warden_version(args.warden_dir)
+                if args.warden_dir is not None
+                else None,
+            }
         result = write_manifest(
             args.manifest_output,
             Path(dataset["raw_path"]),
@@ -568,8 +683,36 @@ def main() -> None:
             counts,
             limitations,
             auxiliary,
+            provenance,
+            args.runtime_seconds,
         )
         print(json.dumps({"status": result["status"], "counts": counts}))
+        return
+    if args.relativize_manifest:
+        if args.manifest_input is None or args.manifest_output is None:
+            parser.error(
+                "--relativize-manifest requires --manifest-input and --manifest-output"
+            )
+        from mcp_history_security.data.histor.manifest import (
+            absolute_path_strings,
+            path_roots,
+            relativize_manifest,
+            repository_root,
+        )
+
+        original = json.loads(args.manifest_input.read_text(encoding="utf-8"))
+        rewritten = relativize_manifest(original, path_roots(config, repository_root()))
+        if args.path_note:
+            rewritten["path_rewrite_note"] = args.path_note
+        leaked = absolute_path_strings(rewritten)
+        if leaked:
+            raise ValueError(
+                f"rewritten manifest still has machine paths: {leaked[:3]}"
+            )
+        with args.manifest_output.open("x", encoding="utf-8") as stream:
+            json.dump(rewritten, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+        print(json.dumps({"rewritten": str(args.manifest_output)}))
         return
     if args.compare_parquet:
         if args.left_input is None or args.right_input is None:

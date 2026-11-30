@@ -13,18 +13,35 @@ eligibility:
   preserve_schema_changes: true
   preserve_hidden_characters: true
   detect_template_duplicates: true
-  minimum_independent_clusters: null
+  # R8 Max-K rule, declared by the owner on 2026-11-27 before the run.
+  minimum_independent_clusters: 300
+  max_k_server_cap: 5
 
 sampling:
   max_tools_per_server: null
   max_tools_per_publisher: null
-  # Sensitivity scenarios only; these are not final research caps.
+  # R6 sensitivity scenarios on seeded representatives; analysis only, not
+  # final research caps.
   scenarios:
     - {name: deduplicated, server_cap: null, publisher_cap: null}
+    - {name: server_cap_1, server_cap: 1, publisher_cap: null}
+    - {name: server_cap_3, server_cap: 3, publisher_cap: null}
     - {name: server_cap_5, server_cap: 5, publisher_cap: null}
     - {name: server_cap_10, server_cap: 10, publisher_cap: null}
+    - {name: publisher_cap_10, server_cap: null, publisher_cap: 10}
     - {name: publisher_cap_50, server_cap: null, publisher_cap: 50}
+    - {name: publisher_cap_100, server_cap: null, publisher_cap: 100}
+    # One representative per connected server/leakage-cluster group.
+    - {name: server_grouped, server_cap: null, publisher_cap: null, representative_unit: server_cluster_component}
   scenario_history_lengths: [2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20]
+
+manifest:
+  # Named roots for portable manifest paths ("${ROOT}/relative/path"). Root
+  # locations come from the environment or the local, gitignored .env file,
+  # never from committed files. REPO_ROOT defaults to the git work tree and
+  # HISTOR_ROOT to dataset.raw_path; AUDIT_ROOT (the stage-2 audit folder)
+  # must be set locally when its files are recorded.
+  path_roots: [HISTOR_ROOT, AUDIT_ROOT, REPO_ROOT]
 
 reproducibility:
   random_seed: 42

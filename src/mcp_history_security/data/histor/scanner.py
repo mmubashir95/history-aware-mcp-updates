@@ -219,6 +219,7 @@ def write_scanner_coverage(
             ("target_reintroduced", pa.int64()),
             ("prior_coverage_complete", pa.bool_()),
             ("earlier_findings_status", pa.string()),
+            ("prior_flagged", pa.bool_()),
         ]
     )
     count = 0
@@ -280,7 +281,29 @@ def write_scanner_coverage(
                     seen.update(now)
             selected = []
             k = assessment["max_eligible_k"]
+            # R7 prior_flagged: an earlier version in the window has a
+            # block-tier rescan match for this tool, or the server's first
+            # observed toolset had one for any tool. Context only, never used
+            # for eligibility; unscanned states are unknown, not unflagged.
+            first = events[0]["before_digest"] if events else None
+            prior_flagged = (
+                any(
+                    finding["tier"] == "block"
+                    for findings in scans.get(first, {}).values()
+                    for finding in findings
+                )
+                if first in scans
+                else None
+            )
             if k >= 2:
+                earlier = json.loads(assessment["windows_json"])[str(k)]["states"][:-1]
+                for state in earlier:
+                    digest = state["toolset_digest"]
+                    if digest not in scans:
+                        prior_flagged = prior_flagged or None
+                        continue
+                    if any(f["tier"] == "block" for f in scans[digest].get(name, [])):
+                        prior_flagged = True
                 for state in json.loads(assessment["windows_json"])[str(k)]["states"]:
                     digest = state["toolset_digest"]
                     findings = scans.get(digest, {}).get(name, [])
@@ -303,6 +326,7 @@ def write_scanner_coverage(
                     if target_id is not None
                     else None,
                     "earlier_findings_status": earlier_status,
+                    "prior_flagged": prior_flagged,
                 }
             )
             count += 1
@@ -312,3 +336,29 @@ def write_scanner_coverage(
         if batch_rows:
             writer.write_table(pa.Table.from_pylist(batch_rows, schema=schema))
     return {"candidate_tools": count}
+
+
+def rescan_ruleset(directory: Path) -> str:
+    """Return the single ruleset recorded at the start of every rescan shard.
+
+    ``load_rescans`` rejects mixed rulesets within the full data; this cheap
+    check is used for provenance reporting without loading every finding.
+    """
+    rulesets = set()
+    for path in sorted(directory.glob("part*.jsonl")):
+        with path.open(encoding="utf-8") as stream:
+            first = stream.readline()
+        if first:
+            rulesets.add(json.loads(first).get("ruleset"))
+    if len(rulesets) != 1 or None in rulesets:
+        raise ValueError(f"rescan shards do not share one ruleset: {directory}")
+    return rulesets.pop()
+
+
+def warden_version(directory: Path) -> str:
+    """Read the installed WARDEN package version used for the rescan."""
+    package = directory / "node_modules" / "@aimarket" / "warden" / "package.json"
+    version = json.loads(package.read_text(encoding="utf-8")).get("version")
+    if not isinstance(version, str) or not version:
+        raise ValueError(f"WARDEN version not recorded in {package}")
+    return version
