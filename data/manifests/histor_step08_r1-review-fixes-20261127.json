@@ -535,6 +535,13 @@
       "primary_history_length": 4,
       "require_continuity": true
     },
+    "manifest": {
+      "path_roots": [
+        "HISTOR_ROOT",
+        "AUDIT_ROOT",
+        "REPO_ROOT"
+      ]
+    },
     "reproducibility": {
       "random_seed": 42
     },
@@ -615,8 +622,8 @@
     "pytest": "9.2.0",
     "ruff": "0.17.6"
   },
-  "generated_at": "2026-11-30T11:23:51.815685+00:00",
-  "git_revision": "c1ad637bbe0b4e40e310808a115ba9b85b4e3923",
+  "generated_at": "2026-11-30T12:45:27.075325+00:00",
+  "git_revision": "166e55cda9d0cbf6fd9236d228425d824aaa96a6",
   "limitations": [
     "Decompressed JSONL hashes cannot be verified against gzip hashes.",
     "Publisher prefixes and source types use current server metadata.",
@@ -633,9 +640,21 @@
       "bytes": 556,
       "sha256": "9de8a73afed054fcf6acb2e9fa0e22b4845e3dd555433de83917c46440772911"
     },
+    "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/annotations.parquet": {
+      "bytes": 2894015,
+      "sha256": "adc2e1c40d262d3b410e80e13bdb9a376f797bbc604ee83806d18df7df869331"
+    },
+    "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/assessment.parquet": {
+      "bytes": 72935004,
+      "sha256": "b7668c21df0a40b213cd943aeb5f09646bc1925acb99e70a409f9b90ea9f5f7e"
+    },
     "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/check_overlap.csv": {
       "bytes": 490806,
       "sha256": "b18b54bcb8b812d9d0252ea1617b4699e2d345b7708c6736ea19df48924cac9e"
+    },
+    "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/classifications.parquet": {
+      "bytes": 6602574,
+      "sha256": "2ddf8c9e2cf07fd921e16b7e329fedb442c1975326c5ad5868134bdc4026c08c"
     },
     "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/clusters.parquet": {
       "bytes": 21532533,
@@ -657,6 +676,10 @@
       "bytes": 522199,
       "sha256": "bad98bcda0b3f0c110991cca50941267b871c2e5c0403517b3b2e555b7c8495b"
     },
+    "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/fields.parquet": {
+      "bytes": 6365311,
+      "sha256": "8529476a8393e1002009e0672ea1bc6373e344ae092616a8ab7b57691d6b0e77"
+    },
     "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/histor_eligibility_report.md": {
       "bytes": 41983,
       "sha256": "5c089e07857cac9665aa6b8f6552c4be062e51ef3e616d320d18e9b4db11fda5"
@@ -665,6 +688,10 @@
       "bytes": 202823,
       "sha256": "f323961396728961a85885e7465ca816ad6d5b56f3ad96c7a74b522b5078addf"
     },
+    "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/history_length_distribution_raw.csv": {
+      "bytes": 90483,
+      "sha256": "1894b2807f7f85e9fe1f400f7e7b67f359ab861c0a5d390ac79c68b6e89cc32f"
+    },
     "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/max_k.json": {
       "bytes": 76869,
       "sha256": "3741cf8d41c14c133959b63cd59868e6c3c2df42fcc676ea1d1444f23959091b"
@@ -672,6 +699,10 @@
     "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/revision_pattern_summary.json": {
       "bytes": 1896,
       "sha256": "029e0c5b5c25eda100ee206bb52a14eadbe997ce28fa0cd5b01e2c388591ef8e"
+    },
+    "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/scanner.parquet": {
+      "bytes": 3217467,
+      "sha256": "86f9e4f793e94f156f8dd9bfde2dc17574b9c51c60847bf3c08b2b4015a29de0"
     },
     "${REPO_ROOT}/data/interim/histor/eligibility/r1-review-fixes-20261127/selection_scenarios.json": {
       "bytes": 51161,
@@ -738,8 +769,8 @@
   "status": "verification_incomplete",
   "uncommitted_code_paths": [],
   "working_code_sha256": {
-    "${REPO_ROOT}/configs/data/histor.yaml": "ea9e39e925360dd6594404c3eaca32fa5253d61923f01d0166b931abb70409ce",
-    "${REPO_ROOT}/pipelines/prepare_histor.py": "21c96e04ae2f597e8965ee7108326fc43b1b29586178ce96502377fb14e7db3d",
+    "${REPO_ROOT}/configs/data/histor.yaml": "2eb4956ffd354fd8c71faf49a347b50f86c7126b6da8e3038accb42b167a4286",
+    "${REPO_ROOT}/pipelines/prepare_histor.py": "77dffda44f2567fa135e28191e66625aa0ff0dc1bf7abb4dc7597657e6ea4d92",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/__init__.py": "c67e0cf0400051271f050bb8c87b8783a838c67ccaa0809b7a87f31bd4237a34",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/annotations.py": "f7e733d9037c34ab499f451d6f3d5a974a5b03c3dbaf04b5066c7b179c53e78f",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/assessment.py": "9f83629f2b990d5ab99ffb1f704c82a9e857f1a10bf101d936c9a391d02130bf",
@@ -750,7 +781,7 @@
     "${REPO_ROOT}/src/mcp_history_security/data/histor/fields.py": "44f3328bf086b87e6c6170af65089346c1398ba5e762670a6cb30b278cec0b60",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/histories.py": "a29c63671d22b432c5909917b2e4d4d19e9e2a1b707e9142c3b393158e62b1b8",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/index.py": "4326ece4dc15226455865c3285331a63f1c32bca8e3962cb8db938197e35a921",
-    "${REPO_ROOT}/src/mcp_history_security/data/histor/manifest.py": "a7694c029b09527d8aa3f6ad7e0d7cafca906944083e99e034ce073c8d405005",
+    "${REPO_ROOT}/src/mcp_history_security/data/histor/manifest.py": "0590daa328eb7f1243f18ba320f836277d353cbe4a78333c3faf6ae22e2f8ef4",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/metadata.py": "628fa53ee849c4f40e5dce613ae9bea9f13c40db7833502d234039ad54097c21",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/output.py": "798227ac67b456cc30aa62c409977de09178e377848f91aa27be87cfbc6d5440",
     "${REPO_ROOT}/src/mcp_history_security/data/histor/quality.py": "55c152c12bcad77cd21698d85538884fcf331c473736e449dab8d2ff5ceb880e",

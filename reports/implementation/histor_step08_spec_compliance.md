@@ -459,14 +459,40 @@ r1-final-20261127. They cover:
   - only the three files changed for portable paths have different code
     hashes (`manifest.py`, `prepare_histor.py`, `histor.yaml`).
 - A test now fails if any committed manifest contains an absolute path.
-- **Still open (owner decision):**
-  - Three review reports contain old scratchpad paths that encode the local
-    username.
-  - Commits `c1ad637` and `999175f` contain the username and absolute paths in
-    history. Removing them from history would need a rewrite before any push.
+- **Resolved 2026-11-30:** the paths in the report files and the history were
+  removed (see the next section).
+
+## REV-031 to REV-034 and history squash (2026-11-30)
+
+- **Status:** implemented by Claude at the owner's request, after the
+  independent re-check (`reports/reviews/histor_step08_recheck.md`, NOT READY
+  only for REV-031). Not approved; a fresh independent check is required.
+- **Changes:**
+  - REV-031: machine paths removed from the 9 tracked report files. Scratchpad
+    references now read "(session scratchpad, temporary, not retained)", and
+    temporary paths inside commands use `$TMPDIR`. `.DS_Store` is ignored.
+  - REV-032: ADR 002 §2 records the accepted pricing-word false positives (at
+    most −21 tools at k=4, Max-K unchanged). It now says that only ISO-format
+    dates and clock times are excluded.
+  - REV-033: `tests/unit/test_histor_max_k_and_report.py` adds Max-K rule
+    tests (group and capped counts, a non-monotone series, overwrite and
+    configuration guards) and an R1 method-text test. An opt-in real-data test
+    checks the generated report's method paragraph.
+  - REV-034: the manifest now hashes `assessment.parquet`,
+    `annotations.parquet`, `scanner.parquet`, `fields.parquet`,
+    `classifications.parquet` and `history_length_distribution_raw.csv`. The
+    required `--artifact` list is in `docs/methodology/data_preparation.md`.
+- **Manifest:** one tracked manifest,
+  `data/manifests/histor_step08_r1-review-fixes-20261127.json`, regenerated
+  at X. It records `code_matches_git_revision` true. Its sources, auxiliary
+  inputs, the 13 earlier outputs, the counts, the limitations and all code
+  hashes are identical to the previous portable manifest; 6 intermediate
+  hashes are added. The two earlier manifests (c1ad637, 12d26f1) were removed
+  from tracking.
+- **History note:** Commits d7f9830 through 4b82c98 were squashed into X (166e55cda9d0cbf6fd9236d228425d824aaa96a6); its tree equals backup/step08-pre-clean-20261130 plus this task's changes. The old commits exist only under the local backup tag.
 
 ## Open items
 
-- A fresh independent review of `c1ad637`, `12d26f1` and the
+- A fresh independent check of X (`166e55c`), the manifest commit Y and the
   `r1-review-fixes-20261127` outputs.
 - Owner acceptance.
