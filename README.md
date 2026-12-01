@@ -7,10 +7,18 @@ and history-aware models.
 
 ## Project status
 
-The repository contains the Phase 0 foundation and an in-progress HISTOR
-eligibility pipeline. A local HISTOR snapshot may be present under `data/raw/`;
-raw data are not tracked in Git. Step 08 is not yet fully verified, and the
-repository does not contain approved labels or trained models.
+The repository has completed the approved HISTOR exploration and preparation
+phase. A local HISTOR snapshot may be present under `data/raw/`; raw data are
+not tracked in Git. The current research work is **Phase 03 — HISTOR Data
+Labeling**, **Activity 03.01 — Labeling Feasibility Analysis**; it remains
+verification-incomplete. The repository does not contain approved labels or
+trained models.
+
+The locked thesis-wide [research roadmap](docs/research/research_roadmap.md),
+[naming conventions](docs/research/research_naming_conventions.md), and
+[progress tracker](docs/research/research_progress.md) are authoritative for
+all future research and AI-assisted work. Historical Step identifiers remain
+for traceability only.
 
 ## Quick start
 
@@ -66,3 +74,5 @@ uv run ruff check .
 ```
 
 Architecture and research decisions belong in `docs/decisions/` as short ADRs.
+See [ADR 006](docs/decisions/006_phase_wise_research_roadmap.md) for adoption
+of the locked phase-wise roadmap and naming convention.

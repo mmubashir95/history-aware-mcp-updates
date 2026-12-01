@@ -1,0 +1,24 @@
+# Research Progress Tracker
+
+The roadmap is locked; this tracker is deliberately updateable. Statuses are
+evidence-based and use `NOT_STARTED`, `IN_PROGRESS`,
+`VERIFICATION_INCOMPLETE`, `COMPLETED`, `BLOCKED`, and `ONGOING`.
+
+| Phase / activity | Status | Supporting evidence and reference | Remaining work / next action |
+| --- | --- | --- | --- |
+| Phase 01 — Research and Literature Review | ONGOING | [Thesis objectives](thesis_objectives.md); proposal-stage status recorded in [roadmap](research_roadmap.md). | Continue literature and methodology refinement. |
+| Phase 02 — HISTOR Data Exploration and Preparation | COMPLETED | [Final independent check](../../reports/reviews/histor_step08_final_check.md) is READY; commit `0528104` records owner acceptance; [ADRs 002–005](../decisions/002_version_definition.md). | Preserve outputs; use fixed targets in approved later work. |
+| Phase 03 — HISTOR Data Labeling | IN_PROGRESS | [Activity 03.01 specification](step09_0_specification.md). | Complete Phase 03 activities only under approved scope. |
+| Activity 03.01 — Labeling Feasibility Analysis (formerly Step 09.0) | VERIFICATION_INCOMPLETE | [Implementation report](../../reports/implementation/step09_0_implementation.md) records execution, tests, and deterministic artifacts, but explicitly requires independent review and owner acceptance. | Independently review the executed feasibility analysis; do not call it complete before acceptance criteria are met. |
+| Activity 03.02 — Labeling Methodology and Codebook | NOT_STARTED | Legacy mapping only; no approved completion evidence. | Begin only after the relevant evidence and approval. |
+| Activities 03.03–03.09 | NOT_STARTED | No execution or completion evidence identified. | Follow the approved Phase 03 order and leakage constraints. |
+| Phase 04 — Attack Dataset Exploration | NOT_STARTED | Roadmap-authorized only. | May run in parallel with Phase 03 when authorized. |
+| Phase 05 — Research Dataset Construction | NOT_STARTED | Roadmap-authorized only. | Await Phase 03/04 findings. |
+| Phase 06 — Dataset Validation and Finalization | NOT_STARTED | Roadmap-authorized only. | Validate, rather than reassign, Phase 03 partitions. |
+| Phase 07 — Baseline Model Development | NOT_STARTED | Roadmap-authorized only. | Await finalized dataset. |
+| Phase 08 — History-Aware Model Development | NOT_STARTED | Roadmap-authorized only. | Await finalized dataset and architecture decision. |
+| Phase 09 — Experimental Evaluation | NOT_STARTED | Roadmap-authorized only. | Await baselines and history-aware model. |
+| Phase 10 — Thesis Documentation and Defense | ONGOING | Existing thesis/research documentation; roadmap status. | Maintain documentation; final thesis and defense remain pending. |
+
+Evidence inspection date: 2026-12-01. This tracker records repository evidence
+only; it does not itself approve methodology or research completion.

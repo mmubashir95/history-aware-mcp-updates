@@ -130,14 +130,14 @@ PyTorch, Transformers, and MLflow are later options. Ruff, type checking,
 GitHub Actions, manifests, and optionally DVC or Docker support reproducibility.
 Add dependencies only when justified.
 
-## Phase roadmap and preservation
+## Research roadmap and preservation
 
-The proposed sequence is Phase 0 repository foundation; Phase 1 migration and
-verification of existing HISTOR audits; Phase 2 eligibility and sequence
-preparation; Phase 3 labeling; Phase 4 MCPTox integration; Phase 5 final dataset
-and leakage prevention; Phase 6 baselines; Phase 7 history-aware model; and
-Phase 8 evaluation and inference. The proposal prioritizes phases 0–2; actual
-execution remains subject to the owner's approved scope.
+The locked thesis-wide research organization is maintained in the
+[master research roadmap](../research/research_roadmap.md), with its
+[naming conventions](../research/research_naming_conventions.md) and evolving
+[progress tracker](../research/research_progress.md). That authoritative record
+supersedes the earlier proposed phase sequence formerly stated here. Historical
+implementation identifiers are retained only for traceability.
 
 Before migration, locate and preserve the original scripts, snapshot identity,
 outputs, and independently verified audit results. Compare migrated behavior
