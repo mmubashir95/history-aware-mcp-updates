@@ -533,7 +533,7 @@ def run_labeling_feasibility(
     manifest = {
         "status": "executed_not_independently_approved",
         "snapshot": "2026-11-16",
-        "step08_source": str(eligibility_dir),
+        "eligibility_source": str(eligibility_dir),
         "inputs_sha256": {
             str(path): sha256_file(path)
             for path in [

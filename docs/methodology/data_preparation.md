@@ -22,7 +22,7 @@ The entry point exposes independently runnable stages; use `--help` for their
 arguments. The steps below use a new, empty output directory and reuse an
 existing validated definition index. Outputs are never silently overwritten.
 
-## Step 08 reproduction
+## Phase 02 eligibility reproduction
 
 Set `AUDIT_OUT` to the previous audit's `out` directory containing its
 `02_parts`, `06_rescan` and original 03/04/05 outputs. Set `RUN_DIR` to a new
@@ -163,7 +163,7 @@ schema requirements, duplicate/template histories, scan linkage, and label
 provenance. Record both passed and failed counts in a versioned manifest and
 an approved data-quality report.
 
-## Review diagnostics (Step 08 remediation)
+## Review diagnostics (Phase 02 eligibility remediation)
 
 These diagnostics describe form, concentration and provenance. None of them
 changes eligibility, `revision_kind`, labels or caps; those remain researcher

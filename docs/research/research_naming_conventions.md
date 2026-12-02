@@ -1,8 +1,8 @@
 # Research Naming Conventions
 
 This locked convention implements the governance in the
-[master research roadmap](research_roadmap.md). It applies prospectively and
-preserves legacy artifacts.
+[master research roadmap](research_roadmap.md). Under [ADR 007](../decisions/007_active_naming_and_historical_provenance.md), it applies to active work
+and preserves historical evidence without retaining obsolete active names.
 
 ## Research hierarchy
 
@@ -23,7 +23,7 @@ without researcher approval.
 
 ## Files and artifacts
 
-Use descriptive `snake_case` names for new scripts, reports, specifications,
+Use descriptive `snake_case` names for active scripts, reports, specifications,
 and generated-data metadata. Prefer a meaningful suffix such as
 `_specification`, `_report`, `_review`, `_manifest`, `_codebook`, `_analysis`,
 or `_validation`.
@@ -34,10 +34,12 @@ Examples: `histor_labeling_feasibility.py`,
 `histor_labeling_pilot_report.md`, and `histor_label_validation_report.md`.
 
 Use the phase/activity identifier in a document title and metadata where it
-helps discovery. Do not make a filename intelligible only by an unrelated
-legacy step number. Existing historical names, including `step08_*` and
-`step09_0_*`, are preserved for traceability and are not renamed merely to
-conform.
+helps discovery. Do not make an active filename intelligible only by an
+unrelated legacy step number. Active legacy entry points, import aliases,
+compatibility wrappers, duplicate implementations, and compatibility
+directories are prohibited. Historical filenames and schema keys may remain
+only as documented provenance exceptions; relocated historical artifacts must
+retain their bytes and map their original path to the canonical path.
 
 ## Versions and dates
 

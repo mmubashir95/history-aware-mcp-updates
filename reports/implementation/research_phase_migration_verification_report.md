@@ -2,52 +2,60 @@
 
 ## Scope and status
 
-Status: **VERIFICATION_INCOMPLETE**. This is a repository naming migration,
-not approval of research work. The current research work remains **Phase 03 —
-HISTOR Data Labeling, Activity 03.01 — Labeling Feasibility Analysis**.
+Generated 2026-12-02 against repository revision `1b85671` plus the
+uncommitted correction set described in the migration mapping. Status:
+**VERIFICATION_INCOMPLETE**. This is repository-maintenance evidence only; it
+does not approve Activity 03.01 methodology or mark it complete.
 
-Baseline revision: `af03df96f4cd6a101b0246dc8122b75e501f012f` on `main`, with a
-clean working tree. The migration renames six active Activity 03.01 files,
-updates the one active progress link, and adds two migration regression tests.
-The exact mapping is in
-`docs/research/research_phase_migration_mapping.csv`.
+The baseline was detached revision `af03df9`. The baseline CLI and corrected
+canonical CLI were run against identical immutable local inputs in separate
+directories under `/private/tmp`; no existing research artifact was overwritten.
 
-## Verification
+## Actual verification
 
-| Check | Baseline | Post-migration |
-| --- | --- | --- |
-| Repository tests | 100 passed, 6 skipped | 102 passed, 6 skipped |
-| Ruff lint | passed | passed |
-| Ruff format check | passed | passed |
-| Legacy Phase 03 CLI help | passed | canonical CLI help passed |
-| Full-data feasibility workflow | not captured before rename | canonical run completed twice; 11 artifacts per run and all SHA-256 values matched |
-| Golden tests | 6 skipped; `HISTOR_GOLDEN=1` required | 5 passed, 1 skipped (missing `HISTOR_AUDIT_OUT`) |
-| Coverage | not configured (`pytest-cov` absent) | not configured |
+| Check | Result |
+| --- | --- |
+| Focused correction tests | 21 passed |
+| Default test suite | 109 passed, 6 opt-in tests skipped |
+| Opt-in real-data suite | 115 passed, 0 skipped |
+| Ruff lint / format | passed / 116 files already formatted |
+| Relocated Activity 03.01 artifacts | 43/43 SHA-256 values match pre-relocation values |
+| Full-data baseline vs. corrected feasibility run | 10/10 scientific artifacts byte-identical |
+| Corrected determinism run | same 10/10 scientific artifacts byte-identical |
+| Coverage | not measured: neither `coverage` nor pytest coverage support is installed |
 
-The canonical workflow used the local immutable snapshot
-`data/raw/histor/2026-11-16`, reviewed eligibility directory
-`data/interim/histor/eligibility/r1-review-fixes-20261127`, and existing
-definition index. It wrote only to two separate `/private/tmp` directories.
-No scanner, model, external API, labeling, or dataset-construction action was
-performed.
+The full-data comparison used `HISTOR_GOLDEN=1` and
+`HISTOR_AUDIT_OUT=data/interim/histor/audit-reproduction` for the opt-in suite.
+The accepted scientific-output hashes are recorded in the correction closure
+report. Manifest comparison normalized only the documented `step08_source` to
+`eligibility_source` rename, equivalent absolute/relative input-path spelling,
+and execution-specific `git_revision` and `working_tree_status` fields.
 
-## Integrity and exceptions
+## Integrity and historical evidence
 
-The existing tracked artifact-inventory report
-`research_phase_migration_artifact_integrity.csv` records matching pre/post
-hashes for the protected raw snapshot, reviewed outputs, manifests, ADRs, and
-historical review evidence. Those artifacts were not moved or modified.
+The ignored `data/interim/histor/step09_0/` directory was moved to
+`data/interim/histor/labeling_feasibility/`; the legacy directory no longer
+exists. The r4 generated report received its descriptive filename without a
+content change. Existing manifests, including their historical `step08_source`
+key and original paths, were not edited. The full original-to-canonical mapping
+is in `docs/research/research_phase_migration_mapping.csv`; narrow exceptions
+are in `docs/research/research_phase_migration_historical_exceptions.csv`.
 
-Retained legacy terms are limited to historical evidence, the roadmap's legacy
-mapping, the migration mapping and its assertions, and frozen output-schema
-fields such as `step08_source`. Renaming those fields or reviewed artifact
-paths would change a stored research schema or invalidate a historical hash.
-They are not executable aliases or compatibility wrappers.
+The two historical implementation reports now retain their original commands,
+paths, and terminology with a separated migration annotation. The frozen Phase
+02 report-template sentence and external `05_revision_substance.py` provenance
+comment have been restored and are pinned by migration regression tests.
 
-## Limitations
+## Reproduction
 
-The baseline did not include an output capture from the retired CLI, so direct
-old-versus-new byte comparison is unavailable. Equivalence is supported by the
-same calculation body, preserved unit assertions, and two hash-identical
-full-data canonical runs. Full golden-test execution remains opt-in under
-`HISTOR_GOLDEN=1`; the final test run records its actual outcome.
+```bash
+UV_CACHE_DIR=/private/tmp/history-migration-uv uv run pytest -q
+HISTOR_GOLDEN=1 HISTOR_AUDIT_OUT=data/interim/histor/audit-reproduction \
+  UV_CACHE_DIR=/private/tmp/history-migration-uv uv run pytest -q
+UV_CACHE_DIR=/private/tmp/history-migration-uv uv run ruff check .
+UV_CACHE_DIR=/private/tmp/history-migration-uv uv run ruff format --check .
+```
+
+Full-data comparison requires a detached clone at `af03df9`, the same six
+immutable inputs recorded in each manifest, and fresh scratch output
+directories. It must not write into `data/raw/` or accepted research outputs.

@@ -4,8 +4,9 @@
 
 This migration retires the active legacy implementation name for Activity 03.01
 and adopts the descriptive canonical names below. It does not alter research
-methods, schemas, labels, raw inputs, reviewed Phase 02 outputs, or immutable
-historical evidence.
+methods, labels, raw inputs, reviewed Phase 02 outputs, or immutable
+historical evidence. New Activity 03.01 output metadata uses the approved
+descriptive schema key.
 
 ## Rules
 
@@ -13,8 +14,8 @@ historical evidence.
   use descriptive names; no compatibility wrapper or alias is retained.
 - Historical reviewed evidence retains original paths and wording where those
   paths are necessary to interpret its recorded hashes, commands, or findings.
-- The retained `step08_source` output field and `processing_version` values are
-  frozen historical output schemas, not active Python entry points.
+- Historical `step08_source` fields and `processing_version` values remain
+  frozen schemas; new feasibility manifests use `eligibility_source`.
 - Renames must preserve file content except for active-reference updates.
 
 ## Acceptance criteria

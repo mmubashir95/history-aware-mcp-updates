@@ -225,9 +225,9 @@ Phases 01–09.
 | Previously proposed Step 13 | Phases 07–09 — Model Development and Experimental Evaluation |
 
 Earlier Step 09 subdivisions are interpreted through the approved Phase 03
-activity names. Historical filenames, scripts, manifests, reports, ADRs, and
-implementation records remain valid and must not be renamed solely for this
-migration.
+activity names. Historical facts remain valid. Under ADR 007, active legacy
+names are replaced completely while historical content and manifests retain
+their original evidence and are reconciled through the migration mapping.
 
 ## Governance
 
@@ -245,6 +245,8 @@ migration.
    approval before changing this document.
 7. The roadmap does not approve unresolved labeling methods, thresholds,
    dataset construction, model architecture, or experimental parameters.
+8. ADR 007 supersedes ADR 006 only on the treatment of active legacy names;
+   all locked phase and activity identifiers remain unchanged.
 
 See [research naming conventions](research_naming_conventions.md) and the
 evolving [research progress tracker](research_progress.md).
