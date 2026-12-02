@@ -1125,8 +1125,8 @@ def write_research_report(
             "and scanner and classifier coverage are not equivalent to ground "
             "truth. Optional-field absence is not a capability assertion. "
             "Description language was not reliably determined and is unknown. "
-            "Several Step 08 acceptance items require additional validation "
-            "and independent review before this report can be treated as "
+            "Several Phase 02 eligibility acceptance items require additional "
+            "validation and independent review before this report can be treated as "
             "final.",
             "",
         ]

@@ -59,7 +59,8 @@ def revision_kind(
 
 
 # R1 trivial rule, taken verbatim from the frozen stage-2 audit script
-# 05_revision_substance.py so that "trivial" means the same thing in both.
+# established revision-substance rule so that "trivial" means the same thing
+# throughout the preparation workflow.
 _TRIVIAL_05 = re.compile(r"^[\s\d.,:;%$€+\-–/()#x×T Z]*$")
 _TRIVIAL_SCHEMA_PATH = re.compile(r'\.("description"|"examples?"|"default")$')
 

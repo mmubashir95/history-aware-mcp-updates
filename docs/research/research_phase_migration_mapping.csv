@@ -1,0 +1,7 @@
+original_path,new_path,research_phase,research_activity,artifact_type,integrity_status,migration_status
+pipelines/analyze_step09_0.py,pipelines/histor_labeling_feasibility.py,Phase 03,Activity 03.01,CLI script,content updated for canonical import,renamed
+src/mcp_history_security/data/histor/step09.py,src/mcp_history_security/data/histor/labeling_feasibility.py,Phase 03,Activity 03.01,Python module,calculations unchanged,renamed
+tests/unit/test_step09.py,tests/unit/test_histor_labeling_feasibility.py,Phase 03,Activity 03.01,unit test,assertions preserved,renamed
+docs/research/step09_0_specification.md,docs/research/histor_labeling_feasibility_specification.md,Phase 03,Activity 03.01,specification,active terminology updated,renamed
+reports/implementation/step09_0_implementation.md,reports/implementation/histor_labeling_feasibility_implementation.md,Phase 03,Activity 03.01,implementation report,active references updated,renamed
+reports/implementation/step09_0_progress.md,reports/implementation/histor_labeling_feasibility_progress.md,Phase 03,Activity 03.01,progress report,active terminology updated,renamed

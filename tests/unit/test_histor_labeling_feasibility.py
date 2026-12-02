@@ -1,6 +1,9 @@
 from types import SimpleNamespace
 
-from mcp_history_security.data.histor.step09 import _classifier_compare, _components
+from mcp_history_security.data.histor.labeling_feasibility import (
+    _classifier_compare,
+    _components,
+)
 
 
 def test_classifier_requires_both_assessed_sides() -> None:

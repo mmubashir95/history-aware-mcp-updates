@@ -1,8 +1,8 @@
-# Step 09.0: Preliminary labeling feasibility
+# Activity 03.01 — Labeling Feasibility Analysis
 
 This phase measures available recorded evidence for the fixed, last-substantive
-Step 08 target of every tool with `max_eligible_k >= 5`; it assigns no labels.
-Inputs are the immutable HISTOR snapshot, the reviewed R1 Step 08 table and
+Phase 02 eligibility target of every tool with `max_eligible_k >= 5`; it assigns no labels.
+Inputs are the immutable HISTOR snapshot, the reviewed R1 eligibility table and
 its scanner linkage table, plus the checked definition-offset index.
 
 For every target, the runner verifies the explicit modification record and
@@ -16,7 +16,7 @@ set and severity. Hidden-character status uses the established R1 detector.
 Publisher extension is a sensitivity analysis only. It unions existing
 server/duplicate-cluster components with exact GitHub/GitLab repository URLs
 or package endpoints, while leaving unknown publishers unlinked. It cannot
-modify the official Step 08 groups. Acceptance requires one target per tool,
+modify the official Phase 02 groups. Acceptance requires one target per tool,
 raw mappings verified, deterministic outputs, and reconciled output counts.
 Limitations: repository/package identity is not ownership proof; original
 classifier coverage is toolset-level and sparse; scanner and classifier output

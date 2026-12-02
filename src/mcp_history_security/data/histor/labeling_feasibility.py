@@ -1,8 +1,8 @@
-"""Preliminary labeling-feasibility analysis for fixed Step 08 targets.
+"""Labeling-feasibility analysis for fixed Phase 02 eligibility targets.
 
 This module deliberately treats scanner and classifier results as coverage and
 candidate-discovery evidence only.  It does not create labels or execute tool
-content.  The implementation uses the frozen Step 08 target selection and
+content.  The implementation uses the frozen eligibility target selection and
 verifies every retained target against the immutable change and toolset inputs.
 """
 
@@ -95,7 +95,7 @@ def _read_targets(table: Path, minimum_k: int = 5) -> list[Target]:
             )
     result.sort(key=lambda item: (item.server_id, item.tool_name))
     if len({(item.server_id, item.tool_name) for item in result}) != len(result):
-        raise ValueError("Step 08 table has duplicate eligible identities")
+        raise ValueError("eligibility table has duplicate eligible identities")
     return result
 
 
@@ -205,10 +205,10 @@ def _components(
     return {key: canonical[leader] for key, leader in leaders.items()}
 
 
-def run_step09(
+def run_labeling_feasibility(
     eligibility_dir: Path, raw_dir: Path, index_path: Path, output_dir: Path
 ) -> dict:
-    """Run all Step 09.0 feasibility calculations and write deterministic outputs."""
+    """Run Activity 03.01 calculations and write deterministic outputs."""
     output_dir.mkdir(parents=True, exist_ok=True)
     targets = _read_targets(eligibility_dir / "tool_eligibility.parquet")
     all_eligible_targets = _read_targets(

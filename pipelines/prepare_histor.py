@@ -735,7 +735,7 @@ def main() -> None:
             raise SystemExit(1)
         return
     print(f"Validated {dataset['name']} configuration: {args.config}")
-    print("Select a stage with --help; Step 08 is not yet fully verified.")
+    print("Select a stage with --help; Phase 02 eligibility is not yet fully verified.")
 
 
 if __name__ == "__main__":

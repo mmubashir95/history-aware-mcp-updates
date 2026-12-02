@@ -1,4 +1,4 @@
-# Step 09.0 implementation progress
+# Activity 03.01 — Labeling Feasibility Analysis progress
 
 Status: VERIFICATION_INCOMPLETE. This is a partial inspection, not a completed
 feasibility analysis or an independent review.
@@ -11,7 +11,7 @@ not establish that those digests map correctly to the original change records.
 
 The existing table records 8 targets with `target_new_block > 0`, 258 with
 `target_new_advise > 0`, and 28 with `target_hidden_chars` true. These are
-existing Step 08 fields, not independently verified Step 09.0 results. In
+existing Phase 02 fields, not independently verified Activity 03.01 results. In
 particular, the hidden-character override does not establish introduction.
 
 Command: `UV_CACHE_DIR=/tmp/codex-uv-cache uv run --no-sync python -c '...'`
@@ -19,7 +19,7 @@ read the columns named above and counted filtered rows. The initial `uv run`
 attempt failed because the default cache directory was not writable; setting a
 temporary cache allowed the read. No tests, independent source joins, complete
 analyses, output generation, or reproducibility checks were run. No code or
-Step 08 data was changed. All Step 09.0 acceptance criteria beyond this partial
+Phase 02 data was changed. All Activity 03.01 acceptance criteria beyond this partial
 population inspection remain unverified. No labeling or new assessment occurred.
 
 The working tree was clean before this report. Review change set: this file
