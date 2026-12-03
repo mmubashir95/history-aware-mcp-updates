@@ -1126,7 +1126,7 @@ def write_research_report(
             "truth. Optional-field absence is not a capability assertion. "
             "Description language was not reliably determined and is unknown. "
             "Several Step 08 acceptance items require additional validation "
-            "validation and independent review before this report can be treated as "
+            "and independent review before this report can be treated as "
             "final.",
             "",
         ]

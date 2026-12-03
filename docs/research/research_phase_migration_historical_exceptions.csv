@@ -1,8 +1,17 @@
 path,identifier_or_content,classification,rationale,verification_method
-src/mcp_history_security/data/histor/report.py,Step 08 acceptance items,frozen_scientific_template,Accepted Phase 02 report wording is hash-sensitive,unit regression text assertion and accepted-manifest reconciliation
-src/mcp_history_security/data/histor/revisions.py,05_revision_substance.py,external_source_identifier,Frozen stage-2 audit script provenance is not an active research identifier,source comment regression assertion
+src/mcp_history_security/data/histor/report.py,Step 08 acceptance items,frozen_scientific_template,Accepted Phase 02 report wording is hash-sensitive,SHA-256 pin against accepted manifest working_code_sha256 and report regeneration hash
+src/mcp_history_security/data/histor/revisions.py,05_revision_substance.py,external_source_identifier,Frozen stage-2 audit script provenance is not an active research identifier,SHA-256 pin against accepted manifest working_code_sha256
+src/mcp_history_security/data/histor/manifest.py,step08-r1-v1,frozen_processing_version,Accepted Phase 02 processing_version identifies the reviewed output schema and must not change without researcher approval,repository naming scan allowlist
+docs/methodology/data_preparation.md,definitions-step08-offset.sqlite,historical_artifact_path,Existing hash-recorded definition index keeps its original filename,repository naming scan allowlist and accepted manifest hash
+docs/methodology/data_preparation.md,step08-claude/,historical_review_reference,Link to the historical researcher decision register,repository naming scan allowlist
+tests/unit/test_histor_remediation.py,Step 08 review findings,historical_review_reference,Docstring cites the historical review findings the tests protect,repository naming scan allowlist
+tests/integration/test_histor_golden_sample.py,Step 08 review,historical_review_reference,Docstring records the provenance of the golden expectations,repository naming scan allowlist
 reports/implementation/histor_labeling_feasibility_implementation.md,Step 09.0 commands and paths,historical_evidence,Pre-migration execution evidence must remain truthful,baseline Git blob comparison
 reports/implementation/histor_labeling_feasibility_progress.md,Step 08 and Step 09.0 references,historical_evidence,Commit 0f76ec6 records the historical inspection context,Git blob comparison
-data/interim/histor/labeling_feasibility/**,step08_source in historical manifests,historical_manifest,Recorded manifests are immutable after relocation,pre/post SHA-256 and path mapping
+data/interim/histor/labeling_feasibility/**,step08_source in historical manifests,historical_manifest,Recorded manifests are immutable after relocation,execution-time outputs_sha256 check and path mapping
 data/manifests/histor_step08_r1-review-fixes-20261127.json,step08 names and paths,accepted_manifest,Accepted Phase 02 manifest preserves recorded schema and paths,manifest hash verification
-docs/research/step08_specification.md,step08 filename,historical_specification,Accepted historical specification retained for review traceability,repository naming audit allowlist
+data/interim/histor/indexed/definitions-step08-offset.sqlite,step08 filename,historical_artifact_path,Hash-recorded definition index referenced by accepted and Activity 03.01 manifests,accepted manifest hash
+data/interim/histor/eligibility/*-step08.parquet; data/interim/histor/histories/*-step08.parquet,step08 filenames,historical_artifact_path,Ignored Phase 02 intermediates retained as recorded,not relocated
+docs/research/step08_specification.md,step08 filename,historical_specification,Accepted historical specification retained for review traceability,historical file not renamed
+reports/implementation/histor_step08_*; reports/reviews/histor_step08_*; reports/reviews/step08-claude/**,step08 filenames and content,historical_review,Accepted Phase 02 implementation and review records,historical files not renamed
+reports/implementation/development_environment.md; reports/implementation/research_roadmap_governance.md,Step 08 and Step 09.0 references,historical_evidence,Earlier implementation reports record terminology in use at the time,historical files not edited
