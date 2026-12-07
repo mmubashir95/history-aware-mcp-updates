@@ -1,4 +1,4 @@
-# HISTOR labeling codebook v0.1
+# HISTOR labeling codebook (pointer; current draft v0.2)
 
 **Status:** provisional draft; not approved and not for annotation.
 
