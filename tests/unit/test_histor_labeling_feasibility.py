@@ -20,6 +20,8 @@ from mcp_history_security.data.histor.labeling_feasibility import (
     _hidden_change,
     _mapping_problems,
     _max_k,
+    _outside_candidate_queue,
+    _residual_evidence,
     _review_hours,
     _source_identity,
     _warden_state,
@@ -188,6 +190,70 @@ def test_warden_state_distinguishes_unscanned_from_no_finding() -> None:
     }
     assert _warden_state(advise_only) == FINDING
     assert _warden_state(advise_only, "block") == NO_FINDING
+
+
+def test_modified_only_warden_target_is_not_a_primary_finding() -> None:
+    # REV-001: a persistent identity whose message changed is "modified"; it
+    # must not enter the introduced-only primary finding state, only the
+    # separate introduced-or-modified sensitivity scope.
+    modified_only = {
+        "warden_coverage": "both_scanned",
+        "warden_new": 0,
+        "warden_new_block": 0,
+        "warden_modified": 1,
+    }
+    assert _warden_state(modified_only) == NO_FINDING
+    assert _warden_state(modified_only, "block") == NO_FINDING
+    assert _warden_state(modified_only, "introduced_or_modified") == FINDING
+    unresolved = dict(modified_only, warden_modified=None)
+    assert _warden_state(unresolved, "introduced_or_modified") == INSUFFICIENT
+
+
+def _outside_row(**changes) -> dict:
+    values = {
+        "existing_group_id": "g1",
+        "warden_state": NO_FINDING,
+        "warden_before_findings": 0,
+        "warden_after_findings": 0,
+        "warden_after_block": 0,
+        "warden_modified": 0,
+        "warden_removed": 0,
+        "classifier_state": INSUFFICIENT,
+        "classifier_after_findings": 0,
+        "hidden_change": "none",
+    }
+    values.update(changes)
+    return values
+
+
+def test_persistent_warden_finding_outside_queue_is_residual_evidence() -> None:
+    # REV-002: a persistent after-state (block-tier) finding with no newly
+    # introduced finding stays outside the queue, but is reported as residual
+    # security evidence, never as an evidence-free target.
+    persistent = _outside_row(
+        warden_before_findings=2,
+        warden_after_findings=2,
+        warden_after_block=1,
+        warden_modified=1,
+    )
+    removed_only = _outside_row(
+        existing_group_id="g2", warden_before_findings=1, warden_removed=1
+    )
+    none = _outside_row(existing_group_id="g3", classifier_state=NO_FINDING)
+    rows = [persistent, removed_only, none]
+    assert all(_outside_candidate_queue(row) for row in rows)
+    result = {row["category"]: row for row in _residual_evidence(rows)}
+    assert result["warden_after_state_finding"]["unique_targets"] == 1
+    assert result["warden_after_state_block"]["unique_targets"] == 1
+    assert result["warden_modified"]["unique_targets"] == 1
+    assert result["warden_before_side_only_all_removed"]["unique_targets"] == 1
+    assert result["warden_removed_any"]["unique_targets"] == 1
+    assert result["warden_no_finding_either_side"]["unique_targets"] == 1
+    assert result["classifier_insufficient_coverage"]["unique_targets"] == 2
+    assert result["classifier_comparable_no_finding"]["unique_targets"] == 1
+    # A queued target (newly introduced finding) is rejected.
+    queued = _outside_row(warden_state=FINDING)
+    assert not _outside_candidate_queue(queued)
 
 
 # --- Hidden characters ---------------------------------------------------
@@ -493,7 +559,21 @@ def test_end_to_end_uses_raw_pair_and_coverage_states(tmp_path) -> None:
     }
     combined = workload["combined_block_classifier_hidden"]
     assert (combined["unique_targets"], combined["primary_groups"]) == ("1", "1")
-    assert workload["weak_negative_pool_no_detected_evidence"]["unique_targets"] == "0"
+    assert "weak_negative_pool_no_detected_evidence" not in workload
+    # The unscanned target is in neither the queue nor its complement.
+    assert workload["outside_candidate_queue"]["unique_targets"] == "0"
+    assert summary["candidate_queue_reconciliation"] == {
+        "cohort": 2,
+        "candidate_queue": 1,
+        "outside_candidate_queue": 0,
+        "neither_insufficient_or_indeterminate": 1,
+    }
+    sensitivity = [
+        row
+        for row in _read_csv(output / "screening_overlap.csv")
+        if row["warden_scope"] == "introduced_or_modified_sensitivity"
+    ]
+    assert sum(int(row["unique_targets"]) for row in sensitivity) == 2
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
     assert set(manifest["outputs_sha256"]) == {
         path.name for path in output.iterdir() if path.name != "manifest.json"

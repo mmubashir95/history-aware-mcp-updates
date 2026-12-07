@@ -13,10 +13,16 @@ writes only identifiers, digests, hashes, counts and Unicode code points.
 
 Usage (from the repository root):
 
-    python reports/labeling/histor_labeling_feasibility_validation/\
-independent_validation.py --eligibility-dir <accepted R1 run> \
+    uv run --no-sync python -I \
+        notebooks/histor/histor_labeling_feasibility_independent_validation.py \
+        --eligibility-dir <accepted R1 run> \
         --raw-dir data/raw/histor/2026-11-16 --rescan-dir <AUDIT_ROOT>/out/06_rescan \
         --output-dir <new directory>
+
+Scope note: the WARDEN state below counts newly introduced findings only
+(the primary scope).  This script did not compute the 267-target candidate
+queue (hidden introduced-or-modified) or its 10,151-target complement; those
+were verified by the independent scientific review.
 """
 
 from __future__ import annotations
@@ -959,6 +965,8 @@ def main() -> None:
 
     # ---------------- Task D: coverage-aware overlap ----------------
     def warden_state(t: dict, block_only: bool = False) -> str:
+        # Introduced findings only; modified (persistent identity, changed
+        # message) findings are not part of the primary WARDEN state.
         w = t["warden"]
         if w["state"] != "comparable":
             return "insufficient_coverage"

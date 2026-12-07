@@ -8,6 +8,14 @@ verifies every retained target against the immutable change and toolset inputs.
 Evidence is reported with three explicit states per source: a comparable
 finding, comparable evidence without a finding, and insufficient coverage.
 Missing or non-comparable evidence is never counted as a clean result.
+
+The primary WARDEN ``finding`` is a newly introduced finding only.  A WARDEN
+"modified" finding (a persistent rule/location identity whose message
+changed) is a subset of persistent findings and is reported as a separate
+sensitivity scope.  A classifier ``finding`` is an introduced or modified
+finding under comparable coverage.  Targets outside the candidate queue are
+not clean, evidence-free or legitimate: they may still carry persistent,
+modified or removed WARDEN findings and mostly lack classifier coverage.
 """
 
 from __future__ import annotations
@@ -216,12 +224,38 @@ def _classifier_compare(
     }
 
 
-def _warden_state(row: dict, tier: str | None = None) -> str:
-    """Three-state WARDEN evidence for an introduced finding of the target."""
-    field = {None: "warden_new", "block": "warden_new_block"}[tier]
-    if row["warden_coverage"] != "both_scanned" or row[field] is None:
+# WARDEN evidence scopes.  The primary scope (None) and the block scope count
+# newly introduced findings only.  "introduced_or_modified" is a sensitivity
+# scope that also counts persistent identities whose message changed; it is a
+# potential Activity 03.02 review scope, not the primary screening definition.
+WARDEN_SCOPE_FIELDS = {
+    None: ("warden_new",),
+    "block": ("warden_new_block",),
+    "introduced_or_modified": ("warden_new", "warden_modified"),
+}
+WARDEN_SCOPE_DEFINITIONS = {
+    None: "newly introduced finding only (primary)",
+    "block": "newly introduced block-tier finding only",
+    "introduced_or_modified": (
+        "newly introduced or modified (persistent identity, changed message) "
+        "finding; sensitivity scope, not the primary queue"
+    ),
+}
+
+
+def _warden_state(row: dict, scope: str | None = None) -> str:
+    """Three-state WARDEN evidence of the target under one evidence scope.
+
+    Under the primary scope ``no_finding`` means only that no finding was
+    newly introduced: persistent, modified and removed findings may exist, so
+    it is never evidence that the tool has no security finding.
+    """
+    fields = WARDEN_SCOPE_FIELDS[scope]
+    if row["warden_coverage"] != "both_scanned" or any(
+        row[field] is None for field in fields
+    ):
         return INSUFFICIENT
-    return FINDING if row[field] > 0 else NO_FINDING
+    return FINDING if sum(row[field] for field in fields) > 0 else NO_FINDING
 
 
 def _classifier_state(row: dict) -> str:
@@ -233,6 +267,101 @@ def _classifier_state(row: dict) -> str:
         if row["classifier_new"] + row["classifier_modified"] > 0
         else NO_FINDING
     )
+
+
+def _outside_candidate_queue(row: dict) -> bool:
+    """Target outside the selected candidate-review queue under its current
+    evidence-selection criteria.
+
+    It requires comparable WARDEN coverage without a newly introduced finding,
+    no introduced or modified hidden characters, and no classifier finding.
+    Such a target is not clean, evidence-free or presumed legitimate: it may
+    carry persistent, modified or removed WARDEN findings, and classifier
+    coverage is almost always insufficient.  Targets lacking WARDEN coverage or
+    with indeterminate hidden-character state are in neither set.
+    """
+    return (
+        row["warden_state"] == NO_FINDING
+        and row["hidden_change"] in {"none", "persistent_unchanged", "removed"}
+        and row["classifier_state"] != FINDING
+        and row["classifier_after_findings"] == 0
+    )
+
+
+# Residual existing evidence among targets outside the candidate queue.  The
+# three "warden_partition" categories are mutually exclusive and exhaustive;
+# every "overlapping" category may coincide with others.
+RESIDUAL_EVIDENCE = (
+    (
+        "warden_after_state_finding",
+        "warden_partition",
+        lambda r: r["warden_after_findings"] > 0,
+    ),
+    (
+        "warden_before_side_only_all_removed",
+        "warden_partition",
+        lambda r: r["warden_before_findings"] > 0 and r["warden_after_findings"] == 0,
+    ),
+    (
+        "warden_no_finding_either_side",
+        "warden_partition",
+        lambda r: r["warden_before_findings"] == 0 and r["warden_after_findings"] == 0,
+    ),
+    (
+        "warden_after_state_block",
+        "overlapping",
+        lambda r: (r["warden_after_block"] or 0) > 0,
+    ),
+    ("warden_modified", "overlapping", lambda r: (r["warden_modified"] or 0) > 0),
+    ("warden_removed_any", "overlapping", lambda r: (r["warden_removed"] or 0) > 0),
+    (
+        "classifier_insufficient_coverage",
+        "overlapping",
+        lambda r: r["classifier_state"] == INSUFFICIENT,
+    ),
+    (
+        "classifier_comparable_no_finding",
+        "overlapping",
+        lambda r: r["classifier_state"] == NO_FINDING,
+    ),
+    (
+        "hidden_persistent_unchanged",
+        "overlapping",
+        lambda r: r["hidden_change"] == "persistent_unchanged",
+    ),
+)
+
+
+def _residual_evidence(rows: list[dict]) -> list[dict]:
+    """Existing evidence among targets outside the candidate queue."""
+    for row in rows:
+        if not _outside_candidate_queue(row):
+            raise ValueError("residual evidence requires targets outside the queue")
+        if (
+            row["warden_before_findings"] is None
+            or row["warden_after_findings"] is None
+        ):
+            raise ValueError("outside-queue target lacks WARDEN side counts")
+    result = []
+    for name, kind, test in RESIDUAL_EVIDENCE:
+        selected = [row for row in rows if test(row)]
+        result.append(
+            {
+                "category": name,
+                "category_type": kind,
+                "unique_targets": len(selected),
+                "primary_groups": len({row["existing_group_id"] for row in selected}),
+                "share_of_outside_queue": _share(len(selected), len(rows)),
+            }
+        )
+    partition = sum(
+        row["unique_targets"]
+        for row in result
+        if row["category_type"] == "warden_partition"
+    )
+    if partition != len(rows):
+        raise AssertionError("residual WARDEN partition does not reconcile")
+    return result
 
 
 def _hidden_occurrences(value: object, path: str = "$") -> dict[str, tuple[str, ...]]:
@@ -576,6 +705,9 @@ def run_labeling_feasibility(
             }
             row["warden_state"] = _warden_state(row)
             row["warden_block_state"] = _warden_state(row, "block")
+            row["warden_introduced_or_modified_state"] = _warden_state(
+                row, "introduced_or_modified"
+            )
             row["classifier_state"] = _classifier_state(row)
             evidence_rows.append(row)
     if len(mapping_rows) != len(targets):
@@ -674,7 +806,28 @@ def run_labeling_feasibility(
             lambda row: row["warden_new_block"] > 0 and row["warden_new_advise"] > 0,
         ),
         warden_metric("persistent", "warden_persistent"),
+        # Modified is a subset of persistent, not a separate category.
         warden_metric("persistent_message_modified", "warden_modified"),
+        warden_metric(
+            "introduced_only_not_modified",
+            None,
+            lambda row: row["warden_new"] > 0 and (row["warden_modified"] or 0) == 0,
+        ),
+        warden_metric(
+            "modified_only_not_introduced",
+            None,
+            lambda row: row["warden_new"] == 0 and (row["warden_modified"] or 0) > 0,
+        ),
+        warden_metric(
+            "introduced_and_modified",
+            None,
+            lambda row: row["warden_new"] > 0 and (row["warden_modified"] or 0) > 0,
+        ),
+        warden_metric(
+            "introduced_or_modified",
+            None,
+            lambda row: row["warden_new"] + (row["warden_modified"] or 0) > 0,
+        ),
         warden_metric("removed", "warden_removed"),
         warden_metric(
             "no_findings_either_side",
@@ -695,9 +848,18 @@ def run_labeling_feasibility(
     _write_csv(output_dir / "warden_target_analysis.csv", warden_rows)
 
     overlap_rows = []
-    for scope, warden_field in (
-        ("introduced_any_tier", "warden_state"),
-        ("introduced_block_only", "warden_block_state"),
+    for scope, warden_field, definition in (
+        ("introduced_any_tier", "warden_state", WARDEN_SCOPE_DEFINITIONS[None]),
+        (
+            "introduced_block_only",
+            "warden_block_state",
+            WARDEN_SCOPE_DEFINITIONS["block"],
+        ),
+        (
+            "introduced_or_modified_sensitivity",
+            "warden_introduced_or_modified_state",
+            WARDEN_SCOPE_DEFINITIONS["introduced_or_modified"],
+        ),
     ):
         matrix = Counter(
             (row[warden_field], row["classifier_state"]) for row in evidence_rows
@@ -708,6 +870,7 @@ def run_labeling_feasibility(
                 overlap_rows.append(
                     {
                         "warden_scope": scope,
+                        "warden_finding_definition": definition,
                         "warden_state": warden_state,
                         "classifier_state": classifier_state,
                         "unique_targets": matrix[pair],
@@ -936,17 +1099,29 @@ def run_labeling_feasibility(
                 or r["warden_state"] == INSUFFICIENT
             )
         ),
-        # Targets with no detected candidate evidence.  Because classifier
-        # coverage is sparse this is not a clean or legitimate population.
-        "weak_negative_pool_no_detected_evidence": selected(
-            lambda r: (
-                r["warden_state"] == NO_FINDING
-                and r["hidden_change"] in {"none", "persistent_unchanged", "removed"}
-                and r["classifier_state"] != FINDING
-                and r["classifier_after_findings"] == 0
-            )
-        ),
+        # Outside the selected candidate-review queue under its current
+        # evidence-selection criteria.  Not clean, evidence-free or a weak-
+        # legitimate population; see _outside_candidate_queue.
+        "outside_candidate_queue": selected(_outside_candidate_queue),
     }
+    queue = scenarios["combined_all_candidate_evidence"]
+    outside = scenarios["outside_candidate_queue"]
+    if queue & outside:
+        raise AssertionError("candidate queue and its complement overlap")
+    queue_reconciliation = {
+        "cohort": cohort,
+        "candidate_queue": len(queue),
+        "outside_candidate_queue": len(outside),
+        "neither_insufficient_or_indeterminate": cohort - len(queue | outside),
+    }
+    residual_rows = _residual_evidence(
+        [
+            row
+            for row in evidence_rows
+            if (row["server_id"], row["tool_name"]) in outside
+        ]
+    )
+    _write_csv(output_dir / "outside_queue_residual_evidence.csv", residual_rows)
     by_key = {(t.server_id, t.tool_name): t for t in targets}
     remote_k10 = {(t.server_id, t.tool_name) for t in cohorts["remote_k10"]}
     workload_rows = []
@@ -988,6 +1163,10 @@ def run_labeling_feasibility(
         },
         "max_k_300_groups": max_k,
         "review_scenarios": {name: len(values) for name, values in scenarios.items()},
+        "candidate_queue_reconciliation": queue_reconciliation,
+        "outside_candidate_queue_residual_evidence": {
+            row["category"]: row["unique_targets"] for row in residual_rows
+        },
     }
     (output_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"

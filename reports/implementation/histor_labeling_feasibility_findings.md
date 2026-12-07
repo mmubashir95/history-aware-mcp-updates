@@ -7,10 +7,16 @@ and owner acceptance. This report is the implementer's account; it does not
 approve its own work.
 **Snapshot:** HISTOR 2026-11-16. **Accepted Phase 02 source:**
 `data/interim/histor/eligibility/r1-review-fixes-20261127/`.
-**Corrected run:** `data/interim/histor/labeling_feasibility/r6-20261203/`
-(determinism repeat `r7-determinism-20261203`, byte-identical).
+**Current run:** `data/interim/histor/labeling_feasibility/r8-20261207/`
+(determinism repeat `r9-determinism-20261207`), produced after the targeted
+corrections in §9. **Previous corrected run:** r6-20261203 (determinism
+repeat r7), reviewed in the
+[independent scientific review](../reviews/histor_labeling_feasibility_independent_review.md)
+(verdict REQUIRES_CORRECTIONS; REV-001 to REV-005).
 **Historical runs preserved unchanged:** r2, r3, r4 (complete historical run),
-r5 (determinism repeat of r4).
+r5 (determinism repeat of r4), r6 and r7. Their outputs keep the former
+scenario name `weak_negative_pool_no_detected_evidence`; that name is
+superseded by `outside_candidate_queue` (§9).
 
 No labels, partitions, scans, external model calls or Activity 03.02 work were
 produced. All counts below are measured on the actual snapshot unless marked
@@ -37,7 +43,7 @@ Key findings:
    was recomputed from its content (RFC 8785) and matched.
 2. **WARDEN is the only broad evidence source.** Both raw states were scanned
    for every target (local Phase 02 WARDEN 0.27.0 rescan). **258 targets
-   (2.48%) gained at least one new WARDEN finding** — all of them advisory —
+   (2.48%) gained at least one newly introduced WARDEN finding** — all of them advisory —
    and **8 of those (0.08%) also gained block-tier findings**. The historical
    "258" claim is confirmed. The 8 block targets all come from **one server
    and two change events**, so block evidence covers essentially one incident.
@@ -54,12 +60,16 @@ Key findings:
 5. **Hidden characters add almost nothing.** No target introduces or removes
    hidden characters. The historical 28 cases split into **19 persistent
    unchanged** and **9 modified** (3 add occurrences, 6 only remove). All 28
-   are on one French-language server and involve only U+00A0 (no-break
-   space), consistent with French typography; they add 3 review candidates
-   (11 combined with block findings).
+   are on one server and involve only U+00A0 (no-break space). The
+   dataset's language metadata is `unknown`; the observed text and
+   typography make a French-language server plausible, but this is not
+   verified and does not establish that the updates are legitimate. They add
+   3 review candidates (11 combined with block findings).
 6. **Concentration is moderate overall but severe in the secondary cohort.**
    The largest exact repository accounts for 6.6% of primary targets (top
    ten: 15.9%), but **40.5% of the remote k≥10 cohort** (top five: 49.1%).
+   Shares use the complete cohort, including targets with unknown identity,
+   as the denominator.
    No verified publisher-ownership information exists in the dataset.
 7. **Extended identity grouping is feasible as a sensitivity analysis.**
    Linking exact repository/package identities reduces primary groups from
@@ -69,8 +79,13 @@ Key findings:
 8. **Workload.** Prioritized review of all automatically surfaced candidates
    is small (267 unique targets in 112 groups; ≈9–45 person-hours at assumed
    2–10 minutes per target). Reviewing every target would take ≈347–1,736
-   hours. Suspicious-candidate review cannot estimate contamination of the
-   ≈10,151 targets with no detected evidence; that requires random auditing.
+   hours. The other 10,151 targets are *outside the selected candidate-review
+   queue under its current evidence-selection criteria*. They are **not**
+   clean or evidence-free: 2,634 carry an after-state WARDEN finding (65
+   block-tier), 213 a modified WARDEN finding, and 10,148 lack comparable
+   classifier coverage (§3 Task H). No weak-legitimate population has been
+   established; candidate review cannot estimate their contamination, which
+   requires random auditing.
 
 **Overall feasibility:** labeling is feasible, but existing automated
 evidence is thin. It can supply a small prioritized queue; it cannot establish
@@ -148,7 +163,8 @@ analysis.
 
 **Sources.** Phase 02 local WARDEN 0.27.0 rescan of all 166,645 toolsets
 (ruleset `sha256-s6KT1C2Y…`, accepted Stage 2 artifact, not a new scan) via
-`scanner.parquet`; recomputed independently from the 144 rescan shards.
+`scanner.parquet`; recomputed independently from the 48 rescan data shards
+(144 files including logs and `.ok` markers).
 
 **Coverage.** Both versions scanned: **10,418**; before only 0; after only 0;
 neither 0. Coverage is per tool: findings are attributed by the finding's own
@@ -173,10 +189,26 @@ signature substitution is hidden in this cohort.
 | Newly introduced advise | 374 | 258 | 2.48% |
 | Newly introduced, any tier (deduplicated) | 384 | 258 | 2.48% |
 | Persistent | 4,699 | 2,782 | 26.70% |
-| Modified (persistent identity, changed message) | 253 | 233 | 2.24% |
+| … of which modified (persistent identity, changed message) | 253 | 233 | 2.24% |
 | Removed | 431 | 404 | 3.88% |
 | No findings on either side | — | 7,183 | 68.95% |
 | Indeterminate | — | 0 | 0.00% |
+
+* Modified findings are a **subset of persistent findings** (same rule and
+  location, changed message text), not a mutually exclusive category. The
+  message embeds matched text and context, so editing nearby text can make a
+  finding "modified"; it does not by default indicate increased risk.
+* **Introduced versus modified populations** (unique targets; independently
+  verified by the scientific review and reproduced in r8):
+
+  | Category | Unique targets |
+  | --- | ---: |
+  | Introduced only | 238 |
+  | Modified only | 213 |
+  | Both introduced and modified | 20 |
+  | All introduced | 258 |
+  | All modified | 233 |
+  | Deduplicated introduced or modified | 471 |
 
 * Block ∩ advise: all 8 block targets also gained advisory findings; the
   deduplicated block-or-advise candidate set is 258 targets.
@@ -198,7 +230,8 @@ and `target_new_advise` agree per target (0 mismatches).
 coverage. Block findings deserve priority but represent a single incident;
 advisory findings multiply the queue ≈32× and are dominated by generic
 credential/imperative patterns. Persistent findings describe the tool before
-the update and do not indicate that this update introduced risk. None of this
+the update and do not indicate that this update introduced risk. The
+primary WARDEN finding is a *newly introduced* finding only (Task D). None of this
 is ground truth: every candidate needs human verification, and WARDEN's
 false-negative rate (malicious edits matching no pattern) is unknown.
 
@@ -240,8 +273,9 @@ exfiltration 10, secret request 4; severity low 274, medium 92, high 2.)
 
 **Interpretation.** The existing classifier covers < 1% of target states and
 contributes no candidates; it is irrelevant for broad screening and adds no
-evidence WARDEN lacks for this cohort. Its sparse coverage reflects that it
-assessed mostly current toolsets, not historical before/after pairs. If LLM
+evidence WARDEN lacks for this cohort. Its comparable coverage is extremely
+sparse; why is not established (that it assessed mostly current toolsets is
+an untested hypothesis). If LLM
 assessment is wanted, it must be newly run on target pairs (GPT/Claude),
 scoped and validated in Activity 03.02. No classifier accuracy can be stated.
 
@@ -251,10 +285,23 @@ scoped and validated in Activity 03.02. No classifier accuracy can be stated.
 missing classifier evidence was counted as *False* — equivalent to a clean
 result — and 258 targets appeared to be WARDEN/classifier disagreements.
 
-**Correction.** Each source now has three target-level states: `finding`
-(comparable, introduced or modified finding), `no_finding` (comparable,
-none), `insufficient_coverage`. All nine combinations are written for
-any-tier and block-only WARDEN scopes and must reconcile to the cohort.
+**Correction.** Each source now has three target-level states: `finding`,
+`no_finding` (comparable, none), `insufficient_coverage`. The `finding`
+definitions differ by source (corrected after REV-001):
+
+* **WARDEN primary finding:** a newly introduced finding only. WARDEN
+  `no_finding` therefore means "no newly introduced finding"; persistent,
+  modified or removed findings may still exist, so it is not evidence that
+  no security finding exists.
+* **WARDEN modified finding:** a persistent rule/location identity whose
+  message changed (a subset of persistent). Reported only in the separate
+  sensitivity scope below.
+* **Classifier finding:** an introduced or modified finding under comparable
+  (both complete) coverage.
+
+All nine combinations are written for the primary any-tier, block-only and
+introduced-or-modified sensitivity WARDEN scopes; each reconciles to the
+cohort.
 
 Any-tier WARDEN (denominator: all 10,418 targets):
 
@@ -271,6 +318,13 @@ Any-tier WARDEN (denominator: all 10,418 targets):
 | Insufficient | Insufficient | 0 | Neither comparison available |
 
 Block-only scope: 8 / 0 / 3 / 10,407 in the corresponding non-zero cells.
+
+**Sensitivity scope — WARDEN introduced or modified** (`warden_scope =
+introduced_or_modified_sensitivity`): finding / insufficient **471**; no
+finding / no finding **3**; no finding / insufficient **9,944**; all other
+cells 0. This broader population is a potential review scope for Activity
+03.02, **not** an approved replacement for the primary queue, which remains
+introduced-only.
 Comparable subset for both sources: 3 targets (denominator for any agreement
 statistic). Additional unique candidates: WARDEN 258 (block 8), classifier 0;
 deduplicated union 258.
@@ -321,10 +375,14 @@ targets add U+00A0 only. Overlap with new WARDEN block 0, WARDEN advise 0,
 classifier 0 — they are **3 additional unique candidates** (9 if all modified
 cases are reviewed).
 
-**Interpretation.** French typography uses NBSP before ":", "?", "%", so
-these changes are most plausibly legitimate formatting; they warrant at most a
-quick look. Zero-width, bidirectional-control, tag or private-use characters
-— the high-risk kinds — do not occur in any target.
+**Interpretation.** The dataset's language metadata for all 28 targets is
+`unknown`. The observed text and typography (NBSP next to « » and before
+":", "?", ";") make a French-language server *plausible*, and French
+typography uses NBSP in these positions; this is an interpretation, not
+verified language metadata. The presence of no-break spaces does not by
+itself make these updates legitimate; they remain unlabeled and warrant a
+quick human look. Zero-width, bidirectional-control, tag or private-use
+characters — the high-risk kinds — do not occur in any target.
 
 ### Task F — Source identity and concentration
 
@@ -347,6 +405,10 @@ and `identity_concentration.csv` with an `attribution_reliability` column).
 | Package k≥5 (1,472) | exact repo or package | 322 | 0 | 11.2% | 26.4% | 34.2% |
 | | registry namespace (unverified) | 169 | 0 | 25.8% | 53.7% | 63.9% |
 | Remote k≥10 (1,643) | exact repository | 153 | 432 | **40.5%** | **49.1%** | 52.9% |
+
+All shares use the **complete applicable cohort** (the target count in the
+first column) as the denominator, including the targets with unknown identity
+counted under "Unavailable".
 
 Largest identities (primary cohort): one repository with 686 targets on one
 server (6.6%), then 165, 157 (8 servers), 103, 103. Full table:
@@ -405,13 +467,47 @@ reviewers (×2).
 | Combined: all candidate evidence | 267 | 259 | 112 | 111 | 2.56% | 22 | 8.9 / 22.2 / 44.5 |
 | Existing S1: any WARDEN after-flag | 2,892 | 2,686 | 879 | 848 | 27.8% | 385 | 96 / 241 / 482 |
 | Existing S2/S3/S4 | 8 | 8 | 1 | 1 | 0.08% | 4 | 0.3 / 0.7 / 1.3 |
-| No detected evidence (weak-negative pool) | 10,151 | 9,547 | 1,786 | 1,722 | 97.4% | 1,621 | 338 / 846 / 1,692 |
+| Outside candidate queue (`outside_candidate_queue`) | 10,151 | 9,547 | 1,786 | 1,722 | 97.4% | 1,621 | 338 / 846 / 1,692 |
 
-(The validator's "all candidate evidence" union uses hidden-added only and
-gives 261 = 258 + 3; the module's 267 = 258 + 9 includes all modified hidden
-cases. Both reconcile.)
+**Two valid queue definitions.** Q261 = 258 WARDEN candidates + 3
+hidden-character added-occurrence candidates. Q267 = 258 WARDEN candidates +
+all 9 modified hidden-character candidates. The six-record difference is
+exactly the six hidden-character `occurrences_removed_only` cases. The
+original independent validator calculated Q261 and the component counts
+(258, 3, 9); it did **not** calculate Q267 or its 10,151-target complement.
+Q267 and the 10,151 complement were subsequently verified by the
+[independent scientific review](../reviews/histor_labeling_feasibility_independent_review.md)
+(§8–9). The module's queue is Q267.
 
-*Illustrative* contamination audit of the weak-negative pool (simple random
+**Targets outside the candidate queue.** These 10,151 targets are *outside
+the selected candidate-review queue under its current evidence-selection
+criteria*: comparable WARDEN coverage with no newly introduced finding, no
+introduced or modified hidden characters, and no classifier finding. They are
+**not** clean, evidence-free, presumed legitimate, or an established
+weak-negative population. Residual existing evidence
+(`outside_queue_residual_evidence.csv`, r8):
+
+| Existing evidence outside the queue | Targets | Category type |
+| --- | ---: | --- |
+| Any after-state WARDEN finding | 2,634 | WARDEN partition |
+| Before-side findings only, all removed | 343 | WARDEN partition |
+| No WARDEN finding on either side | 7,174 | WARDEN partition |
+| … after-state block-tier finding | 65 | overlapping (⊂ after-state finding) |
+| … modified WARDEN finding | 213 | overlapping (⊂ after-state finding) |
+| … any removed WARDEN finding | 398 | overlapping (spans after-state and before-only) |
+| Insufficient classifier coverage | 10,148 | overlapping |
+| Comparable classifier evidence without findings | 3 | overlapping |
+| Persistent unchanged hidden characters | 19 | overlapping |
+
+The three WARDEN-partition rows are mutually exclusive and exhaustive:
+2,634 + 343 + 7,174 = 10,151 (asserted by the module). All other rows overlap
+them and each other. Queue reconciliation: 267 + 10,151 + 0 targets lacking
+WARDEN coverage or determinate hidden state = 10,418. **No weak-legitimate
+population has been established.** The definition and acceptance criteria
+for weak legitimate labels belong to Activity 03.02 and subsequent pilot
+validation.
+
+*Illustrative* contamination audit of the outside-queue population (simple random
 sample; if zero contaminated items are found, the one-sided 95% upper bound on
 the contamination rate is p when n = ln 0.05 / ln(1−p)): p = 5% → 59 targets
 (≈5 h at 5 min); 2% → 149 (≈12 h); 1% → 299 (≈25 h); 0.5% → 598 (≈50 h). Group
@@ -421,7 +517,7 @@ correlation would widen these bounds; sample sizes are **not** decided here.
 duplicates share definitions but can differ in context, and the 2–10 minute
 times are guesses. A review queue is not the labeled population, and
 suspicious-candidate review says nothing about undetected malicious updates
-among the 10,151 apparently clean targets.
+among the 10,151 targets outside the queue.
 
 ---
 
@@ -465,7 +561,7 @@ F/G cohorts and namespace sensitivity, Task H columns).
 * **Prioritized investigation:** 8 (block) to 267 (all candidate evidence)
   targets, in 1–112 primary groups.
 * **Hidden characters** add 3–9 low-priority candidates, all NBSP on one
-  French server.
+  server (language metadata `unknown`; French plausible, not verified).
 * **Concentration** is moderate for the primary cohort and severe for remote
   k≥10 (40.5% one repository) — secondary results need a concentration
   caveat or sensitivity check.
@@ -473,12 +569,12 @@ F/G cohorts and namespace sensitivity, Task H columns).
 * **Effort:** ≈9–45 h single review for all candidates; ≈5–50 h per
   illustrative random audit; ≈350–1,740 h to review everything.
 * **Needed from GPT/Claude:** a target-pair assessment protocol (raw before vs
-  after) run on (i) all 267 candidates, (ii) a random sample of the
-  weak-negative pool, and (iii) a human-labeled calibration set, to measure
+  after) run on (i) all 267 candidates, (ii) a random sample of the targets
+  outside the candidate queue, and (iii) a human-labeled calibration set, to measure
   agreement and cost.
 * **Unknown until human validation:** malicious prevalence, WARDEN and LLM
   precision/recall, whether advisory findings are ever meaningful, and the
-  contamination rate of "no evidence" targets.
+  contamination rate of targets outside the candidate queue.
 
 ## 6. Scientific limitations
 
@@ -503,7 +599,8 @@ F/G cohorts and namespace sensitivity, Task H columns).
    both definitions and the diff, with WARDEN findings marked
    introduced/persistent/removed.
 2. Evidence routing tiers to pilot: (a) new block, (b) new advise, (c) hidden
-   added/modified, (d) random weak-negative audit sample; keep
+   added/modified, (d) random audit sample of targets outside the queue,
+   stratified by residual WARDEN evidence (none / persistent / removed); keep
    `insufficient_coverage` distinct from `no_finding` in all records.
 3. Keep an explicit UNCERTAIN path; persistent findings and NBSP-only changes
    should not by themselves move an update toward MALICIOUS.
@@ -519,13 +616,14 @@ F/G cohorts and namespace sensitivity, Task H columns).
 | --- | --- | --- | --- |
 | Use WARDEN | 100% both-side tool-level coverage; 258 new-finding targets, 8 block | Use as primary candidate-discovery signal, not as labels | Human review of a sample of flagged and unflagged targets |
 | Use HISTOR classifier | 3 comparable targets; 0 findings on any after-state | Do not rely on it; report as unavailable | None for screening |
-| GPT assessment scope | No existing LLM evidence on target pairs | Pilot on the 267 candidates + random weak-negative sample + calibration set | Agreement with human labels; cost per target |
+| GPT assessment scope | No existing LLM evidence on target pairs | Pilot on the 267 candidates + random outside-queue sample + calibration set | Agreement with human labels; cost per target |
 | Claude assessment scope | Same as GPT | Same scope, run independently to measure inter-model agreement | Same; compare with GPT |
 | Prioritize block findings | 8 targets, 1 server, 2 events | Review first (cheap, < 2 h) | Human verification |
 | Include advise findings | 258 targets, 111 groups, generic patterns dominate | Include as a second tier; do not treat as suspicious by default | Precision estimate from pilot |
-| Review hidden-character candidates | 3 added / 9 modified, all NBSP on one French server | Quick low-priority review only | None beyond pilot |
+| Review hidden-character candidates | 3 added / 9 modified, all NBSP on one server (language `unknown`) | Quick low-priority review only | None beyond pilot |
+| Review modified WARDEN findings | 213 modified-only targets outside the primary queue | Possible separate stratum (sensitivity scope 471); 03.02 decision | Pilot precision |
 | Extended identity grouping | 1,805→1,740 groups; Max-K unchanged; remote k≥10 313 | Sensitivity analysis; primary use is a 03.03 researcher decision | Identity reliability check if adopted |
-| Weak legitimate training labels | 10,151 targets with no detected evidence; classifier absent | Not yet: only after a random contamination audit | Audit with pre-registered sample size |
+| Weak legitimate training labels | 10,151 targets outside the queue, of which 2,634 carry after-state WARDEN findings; classifier absent for 10,148 | None established; definition and acceptance criteria are Activity 03.02 decisions | Pilot validation and random audit with pre-registered design |
 | Human verification strategy | Candidate queue 8–267; full review 350–1,740 h | Review all candidates + stratified random samples; dual-review a subset for agreement | Measured times and inter-rater agreement |
 | Contamination audit | Queue review cannot detect missed malicious updates | Plan a random audit; illustrative n = 59–598 | Choose target bound and design in 03.02 |
 
@@ -533,7 +631,7 @@ F/G cohorts and namespace sensitivity, Task H columns).
 
 ## 8. Reproducible validation evidence
 
-**Code under review (uncommitted, on `main` at `f171fe2`):**
+**Reviewed implementation (committed at `64b8d1d`):**
 `src/mcp_history_security/data/histor/labeling_feasibility.py`,
 `tests/unit/test_histor_labeling_feasibility.py` (4 → 22 tests),
 `docs/research/histor_labeling_feasibility_specification.md`,
@@ -579,8 +677,11 @@ scanner `86f9e4f7…` — identical to the accepted Phase 02 manifest and to r4.
 | target_screening_evidence.parquet | febbfb0bf1d01465f741816c7a4a6c4cb55e9ea1fe707a76b26ab94e8aac02e7 |
 | warden_target_analysis.csv | 591f3a2c053c74c318fe1c84eaa1489175cdd7ef4c532aa850a3f4553b647895 |
 
-The r6 manifest records `git_revision f171fe2` with the three modified files
-listed as uncommitted, and the module's SHA-256 (`2d8100df…`).
+The r6 manifest records the historical pre-commit state: `git_revision
+f171fe2` with the three modified files listed as uncommitted. Its module
+SHA-256 (`2d8100df…`) matches the implementation subsequently committed at
+`64b8d1d`, so r6 was produced by the committed code. The historical manifest
+is preserved as written.
 
 **Independent cross-checks** (validator vs module, full population):
 
@@ -588,13 +689,13 @@ listed as uncommitted, and the module's SHA-256 (`2d8100df…`).
 | --- | --- | --- |
 | Population counts | Direct parquet read | All 9 accepted references reproduced |
 | Target mapping | Raw changes scan, chain continuity, RFC 8785 digest recomputation, raw definition extraction | 10,418/10,418; 6,183/6,183 digests |
-| WARDEN categories | Recomputed from 144 raw rescan shards; tier/signature sensitivity | Identical to module (findings and targets); 0 mismatches with Phase 02 fields |
+| WARDEN categories | Recomputed from the 48 raw rescan data shards; tier/signature sensitivity | Identical to module (findings and targets); 0 mismatches with Phase 02 fields |
 | Classifier coverage | Raw `classifications.jsonl` | Identical (3 strict, 29 relaxed, 0 findings after) |
 | Overlap | Independent state functions | 258 / 3 / 10,157 identical |
 | Hidden characters | Independent detector restatement and path diff | 19 / 9 (3 added, 6 removed) / 10,390 identical |
 | Concentration | Independent identity parsing | Identical shares (after fixing two module defects) |
 | Grouping and Max-K | BFS on bipartite graph vs module union-find | Identical for all strategies and k = 2–20 |
-| Workload | Independent set unions | Identical (combined union differs only by definition, see Task H) |
+| Workload | Independent set unions | Components (258, 3, 9) and Q261 identical; the validator did not compute Q267 or the 10,151 complement (verified by the independent review, see Task H) |
 | Per-target agreement | 14 fields per target (mapping, 6 WARDEN counts, WARDEN state, classifier sides and state, hidden category/subtype/fields) | 0 mismatches across 10,418 targets |
 | Determinism | r6 vs r7 | 11/11 outputs byte-identical |
 
@@ -607,10 +708,99 @@ identifiers, counts and code points only — no tool text. Runtime ≈17 minutes
 (`independent-validation-20261203`, with the digest-formatting fault) is kept;
 its Task B–H results are identical to the corrected run.
 
-**Tests:** default suite 129 passed, 6 skipped (opt-in only); opt-in
-real-data suite (`HISTOR_GOLDEN=1`) 135 passed, 0 skipped; Activity 03.01
-tests 22 passed; Ruff lint and format pass.
+**Tests (r6, before the §9 corrections):** default suite 129 passed, 6
+skipped (opt-in only); opt-in real-data suite (`HISTOR_GOLDEN=1`) 135 passed,
+0 skipped; Activity 03.01 tests 22 passed; Ruff lint and format pass. Results
+after the corrections are in §9.
 
 **Protected artifacts:** raw snapshot, Phase 02 eligibility outputs and
 manifests, and runs r2–r5 were not modified (r4 hashes re-verified against
 its manifest).
+
+---
+
+## 9. Targeted corrections after independent review (REV-001 to REV-005)
+
+The [independent scientific review](../reviews/histor_labeling_feasibility_independent_review.md)
+of `64b8d1d` (r6) found the numerical analysis correct (10,418 mappings,
+156,270 per-target comparisons, 0 mismatches) and returned
+REQUIRES_CORRECTIONS for five definition, description and provenance
+findings. Its findings and verdict are unchanged; this section records the
+implementer's corrections, which await narrow independent re-review. Base
+revision: `ec02daa` (working-tree changes, uncommitted).
+
+| ID | Severity | Correction | Evidence |
+| --- | --- | --- | --- |
+| REV-001 | P2 | Primary WARDEN finding documented as *newly introduced only* (module docstring, `_warden_state`, specification, Task B/D, validator comment). Modified findings documented as a subset of persistent. New overlap scope `introduced_or_modified_sensitivity` (471 / 3 / 9,944) and Task B metrics 238 / 213 / 20 / 471; the primary queue is unchanged | `test_modified_only_warden_target_is_not_a_primary_finding`; r8: 0 modified-only targets in the primary finding state |
+| REV-002 | P1 | Scenario `weak_negative_pool_no_detected_evidence` renamed `outside_candidate_queue` (same predicate, now `_outside_candidate_queue`); new output `outside_queue_residual_evidence.csv` and `summary.json` keys `outside_candidate_queue_residual_evidence` and `candidate_queue_reconciliation`; module asserts queue/complement disjointness and the WARDEN partition; all "clean / no detected evidence / weak-negative pool" statements corrected | `test_persistent_warden_finding_outside_queue_is_residual_evidence`; end-to-end reconciliation assertions; r8 residual table (Task H) |
+| REV-003 | P3 | Q261 and Q267 both documented; validator scope stated accurately (Task H, §8 cross-check table, validator docstring) | Task H |
+| REV-004 | P3 | Implementation committed at `64b8d1d`; r6 manifest's pre-commit `f171fe2` state preserved and explained; 48 rescan data shards (144 files); validator usage path corrected to `notebooks/histor/…` | §8 |
+| REV-005 | P3 | French language described as plausible (metadata `unknown`), not as evidence of legitimacy; classifier-coverage explanation marked an untested hypothesis; concentration denominators stated | §1, Tasks C, E, F |
+
+**Changed files.** `src/mcp_history_security/data/histor/labeling_feasibility.py`,
+`tests/unit/test_histor_labeling_feasibility.py` (22 → 24 tests),
+`notebooks/histor/histor_labeling_feasibility_independent_validation.py`
+(docstring and comment only; no logic change, no rerun),
+`docs/research/histor_labeling_feasibility_specification.md`, this report,
+and `docs/research/research_progress.md` (evidence text only; status unchanged).
+
+**Run.** Same command and inputs as §8 with `--output-dir
+data/interim/histor/labeling_feasibility/r8-20261207`, repeated as
+`r9-determinism-20261207` (≈51 s, ≈3.5 GB peak each). The r8 manifest
+records `git_revision ec02daa`, the uncommitted working-tree files at run
+time, module SHA-256 `c39fbd80…e05ec886` and input hashes identical to r6.
+
+**r6 → r8 differences.** 7 of 11 r6 outputs are byte-identical
+(classifier coverage, grouping, hidden characters, identity concentration,
+source identities, target mapping). Every other difference is additive or a
+rename:
+
+| Output | Difference from r6 |
+| --- | --- |
+| `target_screening_evidence.parquet` | New column `warden_introduced_or_modified_state`; all r6 columns identical |
+| `screening_overlap.csv` | New column `warden_finding_definition`; new 9-row sensitivity scope; r6 rows otherwise identical |
+| `warden_target_analysis.csv` | Four new metrics (introduced only 238, modified only 213, both 20, introduced or modified 471); r6 rows identical |
+| `review_workload_estimate.csv` | Scenario renamed to `outside_candidate_queue`; every value identical |
+| `summary.json` | Rename; new WARDEN metrics, reconciliation and residual keys; all r6 values identical |
+| `outside_queue_residual_evidence.csv` | New |
+
+**r8 output SHA-256 (identical in r9, 12/12):**
+
+| Output | SHA-256 |
+| --- | --- |
+| classifier_coverage.csv | 0fbd59563cd5ed4c9a388b7278ad412fd9da7ada4ff2740be339dcdc41a9ce81 |
+| grouping_comparison.csv | e946118d744d9e9aff72e51014e0b00583c48f713127d44f05239e80187b2221 |
+| hidden_character_analysis.csv | 255f8f3d62deaa0ecec875d6d5e2b084317ff0a3a1ab5765f9b9f3cc244b6306 |
+| identity_concentration.csv | aa4531f10daa7546777d565a2fb99f2ad75dc1c08f58e24893ee7589948a3063 |
+| outside_queue_residual_evidence.csv | 44af65b60ed62434a8cf08818fd33498dec6d1bfe511f1ac27ebe2fdeb329c91 |
+| review_workload_estimate.csv | 92d77ac7c3e347e30d2085fbe0a3aaade76df507e562b1970b75b007e15b7cfc |
+| screening_overlap.csv | e0b66b5569d95a36df4196b14c95e4b3d3be02c9e06ac1f508096ee9af2a16b3 |
+| source_identity_distribution.csv | 2177687a131cf5369957ba2b1fd97f4d0ab0445580604fe5b7ae5c8c26668f4f |
+| summary.json | f2fe80bf9b7cef9518bb67c5066d6b9972c0af4a1f7156de19eb6701bdc075d8 |
+| target_mapping_verification.parquet | 12cd4a14bfb82785cfbe76b3b94f5668a271f2ff1dc4f4325d2d1f484c0a8eaa |
+| target_screening_evidence.parquet | ab6dd866368646bbc8a8ea90852f2524a5062ed130ec0c12f5f7d2d038082407 |
+| warden_target_analysis.csv | a9e8f5c09d93ef6da9b950452ff807d09d92f5556ca5b45a7d8046ab637e1dcb |
+
+**Verification against the review's reference values** (separate script
+reading r6 and r8 outputs; not the module's helpers): 238 / 213 / 20 / 258 /
+233 / 471; primary overlap 258 / 3 / 10,157; block 8 / 3 / 10,407;
+sensitivity 471 / 3 / 9,944; residual 2,634 / 65 / 213 / 398 / 343 / 7,174 /
+10,148 / 3 / 19; queue 267 + 10,151 + 0 = 10,418; outside-queue complement
+recomputed from the evidence rows = 10,151; 2,634 outside-queue targets carry
+persistent findings. All 45 checks passed. Script, log and protected-artifact
+hash lists: `data/interim/histor/labeling_feasibility/r8-correction-verification-20261207/`.
+
+**Tests after corrections:**
+
+| Check | Result |
+| --- | --- |
+| Activity 03.01 (`pytest tests/unit/test_histor_labeling_feasibility.py`) | 24 passed (22 + 2 regression) |
+| Default suite (`pytest -q -rs`) | 131 passed, 6 skipped (all "set HISTOR_GOLDEN=1") |
+| Opt-in (`HISTOR_GOLDEN=1 HISTOR_AUDIT_OUT=data/interim/histor/audit-reproduction`) | 137 passed, 0 skipped |
+| `ruff check .` / `ruff format --check .` | All checks passed / 122 files already formatted |
+
+**Protected artifacts.** SHA-256 of all 109 files under
+`labeling_feasibility/` (r1–r7, validator and review evidence) and the
+accepted Phase 02 `r1-review-fixes-20261127/` were taken before the edits and
+again after r8/r9: 109/109 identical. No scans, model calls, labels,
+partitions or Activity 03.02 work were produced.
