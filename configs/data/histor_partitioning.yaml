@@ -1,16 +1,115 @@
+# Activity 03.03 — authoritative partitioning configuration (provisional v0.2).
+#
+# Every objective, tolerance, weight, pin and selection criterion below was
+# declared before the v0.2 candidates were generated.  They are proposed
+# engineering choices awaiting owner approval, not statistically established
+# thresholds.  Paths are relative to the repository root.
 partitioning:
-  version: provisional-v0.1
-  seed: 42
-  grouping_policy: exact_identity_extended
-  ratios:
-    train: 0.70
-    validation: 0.15
-    test: 0.15
-  feasibility_ratios:
-    - {train: 0.60, validation: 0.20, test: 0.20}
-    - {train: 0.70, validation: 0.15, test: 0.15}
-    - {train: 0.80, validation: 0.10, test: 0.10}
+  version: provisional-v0.2
+  status: PROVISIONAL_CANDIDATE_NOT_FROZEN
+  # The allocator is fully deterministic and uses no randomness; null records
+  # that no seed exists (a seed would be misleading).
+  random_seed: null
+  minimum_k: 5
+  secondary_cohort: {source_type: remote, minimum_k: 10}
+  # Snapshot verification value for the accepted r1 eligibility population
+  # (k>=5); a mismatch aborts the run.  It is not used in any calculation.
+  expected_primary_targets: 10418
+
+# The definition index is not configured separately: it is resolved from the
+# Activity 03.01 evidence manifest, which records its path and SHA-256.
 inputs:
   eligibility_dir: data/interim/histor/eligibility/r1-review-fixes-20261127
   evidence_dir: data/interim/histor/labeling_feasibility/r8-20261207
   mapping_file: data/interim/histor/labeling_feasibility/r8-20261207/target_mapping_verification.parquet
+  exposure_register: configs/data/histor_partitioning_exposure_register.csv
+  toolsets: data/raw/histor/2026-11-16/toolsets.jsonl
+
+grouping:
+  # G2+ = G2 plus a shared exact complete historical definition (REV-0303-009).
+  # G2 itself is unchanged and is still computed and reported.
+  candidate_policy: g2_plus
+  history_overlap:
+    # Each target contributes its states for k = min(max eligible k, 10), the
+    # longest window any approved experiment can show a model.
+    max_window_k: 10
+    # A shared definition is "generic" (no edge) only when its description is
+    # shorter than this many characters AND its input schema has no
+    # properties.  Complete identical definitions are otherwise meaningful.
+    generic_max_description_chars: 20
+  comparison_policies: [g1, g2, g2_plus, g3, g3_plus, g2_normalized]
+
+ratios:
+  preferred: "70/15/15"
+  candidates:
+    "60/20/20": {train: 0.60, validation: 0.20, test: 0.20}
+    "70/15/15": {train: 0.70, validation: 0.15, test: 0.15}
+    "80/10/10": {train: 0.80, validation: 0.10, test: 0.10}
+  # Planning objective for scarce suspicious-evidence populations; WARDEN and
+  # queue evidence are not labels and this is not a class allocation.
+  evidence: {train: 0.60, validation: 0.15, test: 0.25}
+
+# Objectives normalize against their own population.  `ratio` is "overall"
+# (the candidate ratio) or "evidence".  `tolerance` is the absolute share
+# deviation per partition beyond which a heavy penalty applies (null = no
+# tolerance gate).  The three overlapping suspicious-group populations share
+# one family weight (4 split three ways) so overlap is not triple-counted.
+objectives:
+  - {name: protected_groups, unit: group, ratio: overall, weight: 4.0, tolerance: 0.05, priority: high}
+  - {name: introduced_warden_groups, unit: group, ratio: evidence, weight: 1.3333, tolerance: 0.05, priority: high}
+  - {name: introduced_or_modified_groups, unit: group, ratio: evidence, weight: 1.3333, tolerance: 0.05, priority: high}
+  - {name: candidate_queue_groups, unit: group, ratio: evidence, weight: 1.3333, tolerance: 0.05, priority: high}
+  - {name: secondary_groups, unit: group, ratio: overall, weight: 3.0, tolerance: 0.05, priority: high}
+  - {name: primary_targets, unit: target, ratio: overall, weight: 2.0, tolerance: 0.02, priority: other}
+  - {name: suspicious_targets, unit: target, ratio: evidence, weight: 1.0, tolerance: 0.10, priority: other}
+  - {name: secondary_targets, unit: target, ratio: overall, weight: 1.0, tolerance: 0.05, priority: other}
+  - {name: npm_targets, unit: target, ratio: overall, weight: 0.25, tolerance: null, priority: other}
+  - {name: pypi_targets, unit: target, ratio: overall, weight: 0.25, tolerance: null, priority: other}
+  - {name: representative_targets, unit: target, ratio: overall, weight: 0.5, tolerance: null, priority: other}
+  - {name: size_band_1_groups, unit: group, ratio: overall, weight: 0.125, tolerance: null, priority: other}
+  - {name: size_band_2_5_groups, unit: group, ratio: overall, weight: 0.125, tolerance: null, priority: other}
+  - {name: size_band_6_20_groups, unit: group, ratio: overall, weight: 0.125, tolerance: null, priority: other}
+  - {name: size_band_21_plus_groups, unit: group, ratio: overall, weight: 0.125, tolerance: null, priority: other}
+  - {name: history_k5_9_targets, unit: target, ratio: overall, weight: 0.1667, tolerance: null, priority: other}
+  - {name: history_k10_19_targets, unit: target, ratio: overall, weight: 0.1667, tolerance: null, priority: other}
+  - {name: history_k20_plus_targets, unit: target, ratio: overall, weight: 0.1667, tolerance: null, priority: other}
+
+allocation:
+  tolerance_penalty: 100.0
+  # Objectives whose population is smaller than this are rare strata: they
+  # are reported but not optimized (a percentage cannot be met).
+  minimum_objective_population: 10
+  concentration:
+    # Penalize any held-out partition whose largest group exceeds this share
+    # of the partition's planned size (candidate ratio x primary targets).
+    max_heldout_group_share: 0.10
+    weight: 3.0
+  # Each pass is a full move sweep or, once moves converge, one best swap.
+  max_improvement_passes: 500
+  # Pairwise swaps are considered only among groups at least this large.
+  swap_min_group_size: 21
+
+pins:
+  # Material exposure (exposure register) pins whole components to training.
+  material_exposure_partition: train
+  identities:
+    - identity: https://github.com/postoaklabs/ainumbers-mcp-apps
+      partition: train
+      reason: >-
+        Dominant 686-target single-server component; in validation or test it
+        would form about 44% of the partition.  Group-weighted reporting and
+        an exclusion sensitivity view remain proposed.
+
+selection:
+  # Predefined, label-free adequacy criteria for comparing ratio candidates.
+  hard_validation_must_pass: true
+  min_heldout_groups: 150
+  min_heldout_evidence_groups: {validation: 10, test: 15}
+  min_heldout_secondary_groups: 30
+  rule: >-
+    Choose the preferred ratio if it is adequate; otherwise the adequate
+    candidate with the fewest high-priority tolerance breaches, then the lowest
+    objective loss.  Target-count deviation alone never decides.
+
+outputs:
+  root: data/interim/histor/partitioning

@@ -108,3 +108,29 @@ Independent review should verify input provenance, transitive G2 construction,
 allocation objective and deterministic tie-breaking, every leakage audit,
 the reported distributions and concentration, the exact-pair overlap result,
 and the non-freeze governance status.
+
+## Errata (added 2026-12-08 with the v0.2 corrections; REV-0303-008)
+
+The text above is preserved as the v0.1 record. The following statements in it
+are incorrect, as found by the
+[independent review](../reviews/histor_data_partitioning_independent_review.md)
+and re-verified during the
+[consolidated corrections](histor_data_partitioning_corrections.md):
+
+- **Test count.** 4 partitioning unit tests existed, not "2 passed".
+- **Full suite.** The full suite had in fact passed (135 passed, 6 skipped,
+  reproduced by the reviewer); "not yet run" was stale.
+- **Secondary groups.** The secondary group counts 316/313/306 are recomputed on
+  the secondary subset. The counts relevant to shared, inherited assignments are
+  the full-population components touching the cohort: 314/312/305 (G1/G2/G3).
+  Both were re-verified independently.
+- **Determinism.** Run `provisional-20261208-b` was produced by different code.
+  Its assignment hash matched, but it is not same-code determinism evidence.
+- **Seed.** "Seed 42" was recorded but never used; the v0.1 allocator was
+  seed-free.
+- **Tracker status.** `PROVISIONAL_CANDIDATE` was not an approved tracker status;
+  the tracker now uses `IN_PROGRESS`. The Activity 03.02 row was stale and now
+  reads `IN_PROGRESS`.
+- **Leakage checks.** "Every mandatory implemented hard check is zero" included
+  three metrics hardcoded to zero (multiple assignments, individual-tool overlap
+  and primary/secondary conflict). They were not computed.
