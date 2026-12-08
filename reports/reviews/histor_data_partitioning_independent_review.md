@@ -471,3 +471,393 @@ It does forbid group-breaking, test tuning and post-result repartitioning (REV-0
 | Date | Revision | Verdict | Notes |
 | --- | --- | --- | --- |
 | 2026-12-08 | `a55bc45` | REQUIRES_CORRECTIONS | Initial independent audit. Corrections to be re-reviewed on the exact new diff and the regenerated candidate. |
+| 2026-12-08 | `3302900` (corrections; candidate generated from identical code on `b77552f` + working tree) | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | Independent re-review of the v0.2 candidate; see "Independent Re-review — v0.2" below. |
+
+---
+
+# Independent Re-review — v0.2 Corrected Candidate (2026-12-08)
+
+**Reviewer role:** fresh independent final reviewer (CLAUDE.md). Audit only: no production code, configuration, register, assignments or tests were changed. The original audit above and its REQUIRES_CORRECTIONS verdict for `a55bc45` are preserved as historical records.
+**Correction report:** [histor_data_partitioning_corrections.md](../implementation/histor_data_partitioning_corrections.md). It was treated as claims to verify, not as evidence.
+**Reviewer scripts (temporary, outside tracked source):** `$SCRATCHPAD/verify_v02.py` (independent BFS components, strata, overlap and history audit; imports nothing from the 03.03 code and uses only the accepted Phase 02 `DefinitionStore` to resolve definitions) and `$SCRATCHPAD/neg_validator.py` / `neg_validator2.py` (26 injected-defect cases against the production validator on the real population).
+
+## R1. Executive verdict
+
+**APPROVED_WITH_NON_BLOCKING_LIMITATIONS**, for scientific and technical readiness to present the v0.2 candidate to the researcher for decision.
+
+This is **not** owner acceptance and **not** authorization to freeze. Freezing remains blocked by the unaccepted predecessors (Activities 03.01 and 03.02) and by 17 pending owner decisions (spec §10, §11).
+
+- **All five blocking findings (REV-0303-001 to -005) are technically closed.** Every reported count was reproduced from source tables with independent code. All hard leakage checks are zero. The validator detects all 26 injected defects. The assignment hash reproduces byte-for-byte across two fresh runs.
+- **All five non-blocking findings (REV-0303-006 to -010) are adequately addressed.** Four new P3 findings (REV-0303-011 to -014) concern documentation accuracy, disclosure and one small same-product overlap. None is blocking.
+- **Remaining issues are scientific limitations the owner must accept knowingly:**
+  - no held-out introduced-block or hidden-character evidence (a consequence of exposure pinning);
+  - a held-out group-size composition skewed towards singletons;
+  - test-partition enrichment for candidate evidence under 60/15/25;
+  - only 3 test groups with after-state block evidence.
+
+## R2. Exact reviewed revision and diff
+
+| Item | Value |
+| --- | --- |
+| HEAD at review | `330290030ca0cafbd8cfca98645557ca05f6ec7b` "Correct Activity 03.03 review findings REV-0303-001 to REV-0303-010" (`main`); working tree clean |
+| Correction diff | `b77552f..3302900`: 12 files, +4,642/−489. This is exactly the uncommitted change set listed in correction report §19 (the brief's "uncommitted" state was committed before this re-review). |
+| Candidate | `data/interim/histor/partitioning/provisional-v0.2-20261208-a/` (15 files); determinism copy `…-b/` |
+| Candidate provenance | The manifest records `git_revision b77552f` with 8 dirty/untracked files. Its recorded SHA-256 for `partitioning.py` (`0a17b5e6…`), `partition_validation.py` (`634c0ce9…`), the pipeline (`17954236…`), the config (`e166ddb0…`) and the register (`896814a3…`) **equal the files committed at `3302900`**. The candidate was therefore produced by the committed code. |
+| v0.1 artifacts | `provisional-20261208-a/` and `-b/`: 6 files each. The assignment SHA-256 is still `b8ff2c67…a709b`, as recorded in the original audit. **Not overwritten.** |
+
+## R3. Finding closure matrix
+
+| Finding | Original acceptance criterion | Independently verified evidence | Closure status | Remaining issue |
+| --- | --- | --- | --- | --- |
+| REV-0303-001 | Held-out group counts reported and within pre-declared tolerances; evidence and secondary groups reported with deviations; single deterministic run; hard checks zero | Groups 1,213/260/260. Introduced-WARDEN groups 66/17/27, introduced-or-modified groups 123/31/51, queue groups 67/17/27, secondary groups 217/47/47, all from independent BFS. Deviations for all 8 tolerance objectives are within tolerance (`objective_deviations.csv`). Seed-free run reproduced. Hard checks are 0. | **Technically closed; methodologically closed pending owner decisions #4–7** | Objective declaration timing cannot be independently established (R6). Size-band skew (REV-0303-013) and evidence enrichment (REV-0303-012) are disclosure items. |
+| REV-0303-002 | Register committed; policy approved; manifest field; test that no material group is evaluated independently | Register committed at `3302900`: 61 entries, SHA-256 matches the manifest. valet 51 and rundata 28 targets are all in train under G2+, and also under G3+. Manifest `materially_exposed` and `pins` are present. `test_material_exposure_*` exists in both test files. The real-data negative test (whole component moved to held-out) is detected (51 and 28 violations). | **Technically closed; pending owner decision #8–9** (all entries `PROPOSED_PENDING_OWNER`) | Policy not yet approved. Held-out data now contains no introduced-block or hidden-character evidence. |
+| REV-0303-003 | Negative tests for each injected defect fail as expected | 17 unit cases pass. Reviewer real-population injections: **26/26 detected correctly** (R8). Null hashes are never paired. Future checks are `NOT_YET_CHECKABLE` with null values. | **Technically closed** | None blocking. A residual note on validator strictness is in R12. |
+| REV-0303-004 | Tests exist and pass; the report lists them | 53 collected cases (36 + 17) from 42 test functions; 53 passed. These are 53 activity tests in total, not 53 additional (v0.1 had 4). Coverage is meaningful (R9). | **Technically closed** | — |
+| REV-0303-005 | Manifest validates against recomputed hashes (test required) | Config loaded and equal to the manifest copy. 8/8 input hashes, 13/13 output hashes and the external checksum recompute. The definition index resolves through the r8 manifest and is hash-verified. The toolsets hash is verified. `random_seed: null`, and a non-null seed is rejected. An e2e hash test exists. | **Technically closed** | The manifest's revision is `b77552f`+dirty. Regenerate from the clean committed tree at freeze (R10). Report count errors are in REV-0303-011. |
+| REV-0303-006 | §10/§12 tables regenerable from artifacts | Every per-partition stratum recomputed independently (R4) matches `partition_statistics.csv` and `evidence_distribution.csv`. Group-level, persistent, removed, hidden, classifier, identity, history-band and source tables are present. Removed-finding concentration is resolved: the top group (56.4%) is now in train, and test holds 46 targets in 17 groups. | **Technically closed** | The correction report's §7 server and unknown-identity figures are stale (REV-0303-011). After-state block is treated in R6. |
+| REV-0303-007 | Spec and register amended; accepted on independent text review | Spec §§7–11 cover every required policy (R11). The I/N/P/E register has 18 rows, and only #1 is marked Accepted. Future enforcement is stated as `NOT_YET_CHECKABLE`, not as verified. | **Methodologically closed; pending owner decisions #14–18** | Prevalence disclosure is missing (REV-0303-012). |
+| REV-0303-008 | Report and tracker match evidence | Errata are accurate: 4 tests, 135/6, 314/312/305 vs 316/313/306, run b from different code, the unused seed, the hardcoded zeros. The tracker shows 03.01 `VERIFICATION_INCOMPLETE`, 03.02 `IN_PROGRESS` and 03.03 `IN_PROGRESS`; nothing is marked accepted or complete. Grouping counts reproduced (R4). | **Technically closed** | — |
+| REV-0303-009 | Disclosed; owner decides whether shared window versions become an edge | Reproduced independently: 35 hashes, 0 generic, 24 targets, 14 G2 groups, 7 merges (sizes 3/4/4/6/27/35/46), 1,740→1,733. 11 hashes crossed partitions in v0.1 and 0 in v0.2. G2 is preserved (declared `g2_group_id` sets equal the independent G2). | **Technically closed; pending owner decision #2–3** | One small same-product overlap not covered by any policy (REV-0303-014). |
+| REV-0303-010 | Document; add tests; state the G3 method | Accepted identity rule reproduced: the independent G2 equals declared G2 exactly. Tests cover `.git`, case, non-root, ecosystem collision and repository+package. The normalized variant gives identical components. G3 spanning: **24 components / 1,179 targets** (independent). Two methods are stated in spec §6. | **Technically closed; pending owner decision #11–12** | Recommendation in R7. |
+
+## R4. Independently verified partition statistics (70/15/15, G2+)
+
+All values come from reviewer code reading the source parquets. Every claimed value in the brief's table was reproduced exactly.
+
+| Metric | Training | Validation | Testing |
+| --- | ---: | ---: | ---: |
+| Primary targets | 7,292 | 1,563 | 1,563 |
+| G2+ groups | 1,213 | 260 | 260 |
+| Duplicate representatives | 6,815 | 1,526 | 1,465 |
+| Introduced-WARDEN targets / groups | 161 / 66 | 31 / 17 | 66 / 27 |
+| — of which introduced-block | 8 / 1 (valet) | 0 | 0 |
+| Introduced-advisory-only targets / groups | 153 / 66 | 31 / 17 | 66 / 27 |
+| Modified-only targets / groups | 118 / 67 | 41 / 19 | 54 / 32 |
+| Introduced-or-modified targets / groups | 279 / 123 | 72 / 31 | 120 / 51 |
+| Candidate-queue targets / groups (Q267 restated: WARDEN `finding` ∪ hidden `modified`) | 170 / 67 | 31 / 17 | 66 / 27 |
+| Persistent targets / groups | 1,818 / 574 | 414 / 120 | 550 / 129 |
+| Removed targets / groups | 340 / 54 | 18 / 6 | 46 / 17 |
+| After-state block targets / groups | 52 / 29 | 21 / 5 | 3 / 3 |
+| Hidden-character change targets / groups | 9 / 1 (rundata) | 0 | 0 |
+| Hidden-character any (incl. persistent) | 28 / 1 (rundata) | 0 | 0 |
+| Complete classifier pairs | 2 | 0 | 1 |
+| No-finding (either side) targets | 5,117 | 1,114 | 952 |
+| Secondary targets / inherited groups | 1,214 / 217 | 201 / 47 | 228 / 47 |
+| Materially exposed groups | 2 | 0 | 0 |
+| Unique servers | 1,356 | 285 | 278 |
+| Unknown-identity targets | 2,615 | 551 | 571 |
+| Remote / npm / PyPI | 6,265 / 938 / 89 | 1,326 / 218 / 19 | 1,355 / 189 / 19 |
+| History k5–9 / k10–19 / k20+ | 6,048 / 1,174 / 70 | 1,361 / 186 / 16 | 1,333 / 207 / 23 |
+| Largest-group share / top-10 share | 0.094 / 0.251 | 0.081 / 0.449 | 0.071 / 0.427 |
+
+The strata overlap and must not be summed. The population checks hold:
+
+- identity sets are equal across eligibility, evidence, mapping and assignments (10,418 each);
+- there are 0 invalid partitions;
+- there are 9,806 representatives, and every cluster has exactly one;
+- change ID, k, secondary flag, representative flag and cluster ID all have 0 mismatches.
+
+**Grouping counts** (reproduced exactly):
+
+| Policy | Full | Inherited secondary | Recomputed secondary | Singletons | Largest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| G1 | 1,805 | 314 | 316 | 669 | 686 |
+| G2 | 1,740 | 312 | 313 | 634 | 686 |
+| G2+ | 1,733 | 311 | 313 | 631 | 686 |
+| G3 | 1,503 | 305 | 306 | 528 | 686 |
+| G3+ | 1,501 | 305 | 306 | 528 | 686 |
+
+## R5. G2+ assessment
+
+**Construction verified.** The windows audit used `windows_json[str(min(max_k, 10))]`. Reviewer checks:
+
+- Windows are strictly nested: the last j states of the K window equal the j window for every j ≤ K. There were 0 violations over all 10,418 targets.
+- The last state equals the mapping's `after_definition_hash` for all targets.
+
+Auditing one window per target therefore covers every representation permitted in primary k=1–5 (windows start at k=2 in the data; k=1 is the target state) and secondary k=1–10. Hashes are the Phase 02 complete-definition hashes, re-verified by `DefinitionStore` on lookup.
+
+**Claims reproduced:**
+
+- 35 shared hashes across G2 groups; 0 generic; 24 targets; 14 G2 groups; 7 merges; 1,740 → 1,733.
+- 9 of the hashes are a participant's target definition.
+- 11 hashes crossed partitions in v0.1, involving 7 held-out targets (4 validation, 3 test). 0 cross in v0.2.
+- Tools: `area_rents`, `calculate_tax`, `compute_return`, `contact`, four `getmattered_*`, `list_categories`, `reservation_book`, `run_plugin`.
+- Description lengths are 158–2,682. Definition lengths are 265–355,142 under reviewer serialization (the report's 257–340,795 uses compact serialization).
+
+**Necessary versus conservative.** 11 of the 35 hashes are visible to two or more G2 groups within k ≤ 5, so they are necessary for the primary experiment. The other 24 are visible only through k6–10 windows of at least one holder. Because the secondary cohort inherits the primary row's single partition, these edges are also necessary to protect the secondary k=1–10 experiment, not merely conservative.
+
+**Cost.** The merges are small, with no new large component. Group count falls by 7 and secondary inherited groups by 1. All tolerances still hold. **G2+ is scientifically defensible.**
+
+**Generic rule.** A hash is generic only if its description is under 20 characters and it has no input properties. No hash is affected on this data, so the rule is untested in practice. Several meaningful hashes have 0 input properties but descriptions of 166–1,639 characters, and these are correctly kept as edges.
+
+**Raw-before definitions.** 25 targets' raw before-definition is not in their R1 window (trivial-event merging). Cross-partition overlap of the union of window and raw-before hashes is **0**, so no separate overlap disclosure beyond this fact is needed.
+
+**Recomputed overlap on v0.2:**
+
+| Overlap on v0.2 | Values | Targets | G2+ groups |
+| --- | ---: | ---: | ---: |
+| Identical before/after pair; target definition; before definition; any window hash (k ≤ 10) | 0 | 0 | 0 |
+| Identical full definition excluding name | 0 | 0 | 0 |
+| Identical input schema (any / ≥200 chars) | 16 / 3 | 358 / 7 | 160 / 5 |
+| Identical output schema | 7 | 254 | 68 |
+| Identical non-empty description | **1** | **2** | **2** (REV-0303-014) |
+
+Residual schema overlap is generic and of the same magnitude as v0.1 (15/359; 3/10; 3/213).
+
+## R6. Allocation and rare-evidence assessment
+
+**Objective function** (`partitioning.py` `_State`, `allocate`):
+
+- Each objective is normalized by its own population, so the denominators are correct. The v0.1 division of evidence by 10,418 is gone.
+- The three overlapping suspicious-group objectives (110, 205 and 111 groups; heavily nested) share one family weight of 4 (1.333 each). This totals the protected-group weight and avoids triple-counting. Each still carries a ×100 tolerance penalty, so the evidence objectives are binding, not nominal: introduced-WARDEN groups landed at 66/17/27 against targets of 66/16.5/27.5.
+- **Hard constraints cannot be broken by optimization.** Groups are the unit of assignment, so membership is never split, and pinned groups are excluded from `free` and never moved. Conflicting or unmatched pins abort, and tests cover both. Tolerances are soft penalties, but breaches are reported and counted by the adequacy rule; there are 0 breaches.
+- No label enters the allocation, because none exists. WARDEN and queue evidence are candidate-discovery evidence only. Using them makes the design evidence-informed, which is disclosed.
+
+**Rare strata.** Introduced-block (1 group), hidden-character change (1 group) and complete classifier pairs (3) are not configured objectives at all. The `minimum_objective_population` mechanism did not trigger on real data, because every configured objective has a population of at least 109. The report's wording ("reported as rare strata, not optimized") is therefore loose (REV-0303-011), but the treatment itself is correct.
+
+**Development changes.** The swap phase (moves alone left a 15% largest group in validation) and the planned-size concentration denominator (the current-size denominator prevented empty partitions from being seeded) are legitimate algorithm corrections. Neither alters an objective, weight or tolerance, and the disclosure is adequate.
+
+**Limitation:** whether objectives, weights and tolerances were declared before generation and never changed **cannot be independently established**. The v0.2 config and its results first appear together in `3302900`, and superseded trial artifacts were moved out of the repository. If the owner still holds those trial manifests, preserving them would substantiate the claim.
+
+**Tolerance-objective count.** There are **8** tolerance-controlled objectives (5 high-priority group objectives, plus primary, suspicious and secondary targets), with 24 within-tolerance rows. The report's "9" is an error (REV-0303-011).
+
+**Ratio comparison.** All three ratios use the same grouping, pins, objectives and validator. All pass hard checks and have 0 breaches, and all are adequate under the pre-declared thresholds (held-out groups ≥150; evidence groups ≥10 in validation and ≥15 in test; secondary groups ≥30). 80/10/10 passes the secondary threshold only narrowly (31). Because the rule selects the preferred ratio whenever it is adequate, the comparison is confirmatory rather than discriminating.
+
+Training receives 66 introduced-WARDEN groups under every ratio, since the evidence ratio is fixed. The real trade-off is therefore training size against held-out secondary diversity. 70/15/15 is a sensible compromise (47 secondary groups per held-out partition versus 31; 7,292 training targets versus 6,251), not a uniquely optimal one.
+
+**Group-size composition (REV-0303-013).** Training holds 645 of 717 two-to-five-target groups (90%). Test holds 29 such groups (68 targets, **4.4%** of test targets, against 20.6% of the population) and 168 singletons (65% of test groups, against 36% of the population).
+
+This is a representativeness difference, not leakage. Fixed-target, paired history-length comparisons remain valid because every approach is evaluated on the same held-out targets. Group-weighted test estimates are, however, dominated by single-tool servers. **Not a blocker.** Disclose it in the specification and report size-band-stratified results.
+
+**After-state block** (Special question):
+
+- **Composition.** Every one of the 76 after-state block targets also carries a persistent WARDEN finding. The only introduced blocks are valet's 8 (training, pinned).
+- **Test (3 targets in 3 groups).** Two of the three targets also carry introduced advisory findings and are in the queue. One is persistent-only.
+- **Validation (21 targets in 5 groups).** All are persistent-only, with no queue membership. One group has 12 targets on 2 servers.
+- **Without valet.** The stratum has 36 groups, split 28 / 5 / 3. Proportional allocation would give about 25 / 5 / 5, and the evidence ratio about 22 / 5 / 9.
+
+The research target is malicious updates. Under R-PERS (codebook H3), persistent harm is recorded as `existing_concern` and is not by itself an update label. These cases therefore act as hard negatives or confounders rather than positives. More related targets do not add independent evidence, and the introduced-block group cannot enter evaluation because of exposure.
+
+**Recommendation:** option 1 — retain the candidate and disclose the limitation. Treat after-state block as describe-only. Pre-register that no test-set claim will be made about discrimination between persistent and introduced harm, with only 3 test groups. Analyze that contrast descriptively, or by grouped development CV within training.
+
+Option 2 (a new versioned candidate with after-state block groups as a secondary objective) is justified only if the owner makes persistent-versus-introduced discrimination a primary thesis claim. The expected gain is about 2 test groups.
+
+## R7. Prior-exposure verification and G3
+
+**Register (61 entries).** Classification counts are confirmed: 1 aggregate, 2 material and 58 structural. Of the structural entries, 24 resolve into the population (19 train / 4 validation / 1 test) and 35 fall outside it (`exposure_register_resolved.csv`).
+
+**Completeness.** The 03.01 findings and review, the 03.02 codebook, the case catalog, the 03.02 review, the Phase 02 reviews and the v0.1 review were searched for individually cited records:
+
+- The case catalog states that every excerpt is an illustrative paraphrase, not an observed record.
+- The only observed-record derivation is F1/R-HID1 (rundata, registered as material).
+- The only individually characterized security incident is valet (registered as material).
+- The four `contact` servers inspected in the v0.1 review are registered as structural.
+
+No structural entry was found to have informed a semantic labeling rule. **The 58 structural classifications are accepted.**
+
+**Pins.** The valet component has 51 targets and the rundata component 28. Both are single-server components, both are wholly in training under G2+ and G3+, and both are tagged `EXP-0002` and `EXP-0003` on every member. **0 of the 79 material-component targets are in validation or test.**
+
+**Acknowledged consequence.** Held-out data now contains **no introduced-block and no hidden-character evidence of any kind**. All 8 introduced-block targets and all 28 hidden-character targets (9 modified, 19 persistent) are in training. Held-out evaluation therefore cannot measure these evidence types. That is an acceptable and necessary price of evaluation independence: both came from one server each, so held-out estimates would have been n=1-group anecdotes contaminated by methodology development in any case. The register policy remains **proposed** and is not owner-approved.
+
+**G3.** The G2+ candidate has 24 G3 components spanning partitions, covering 1,179 targets (781 train / 241 validation / 157 test). In every case the spanning component links held-out targets to training.
+
+The namespace-consistent subset keeps:
+
+| Partition | Targets | Groups | Introduced-WARDEN groups |
+| --- | ---: | ---: | ---: |
+| Validation | 1,322 | 221 | 15 of 17 |
+| Test | 1,406 | 220 | 25 of 27 |
+
+Restricting evaluation to held-out targets whose G3 component has no training member removes every namespace link to training. It needs no retraining and keeps fixed-target pairing across history lengths.
+
+**Recommendation:** use the subset as the pre-registered G3 sensitivity. Keep the separate G3+ candidate (1,051 / 225 / 225 groups) only as an optional supplementary experiment, explicitly labelled as not paired with G2+.
+
+**Dominant component** (`postoaklabs/ainumbers-mcp-apps`):
+
+- 686 targets on 1 server; 666 secondary; pinned to training.
+- 9.4% of training targets and 54.9% of training secondary targets.
+- No introduced, modified, queue, after-state block, hidden or removed evidence.
+- 14 targets with persistent findings and 672 with no finding on either side. "No suspicious evidence" is accurate for the suspicious strata, but it is not finding-free.
+- Placement in validation or test would make it about 44% of that partition, with a loss of about 43 against 0.29.
+
+Training placement, group-weighted secondary reporting, and a training sensitivity that excludes the component are all appropriate. The component stays in the canonical population.
+
+## R8. Leakage-validation results
+
+**Full-population independent checks on v0.2.** Every result is 0:
+
+- server, cluster, exact cluster and normalized cluster;
+- exact repository, and any repository string;
+- package in any ecosystem, whether or not a repository is present;
+- G1, G2 and G2+ components;
+- before/after pair, target definition and raw-before definition;
+- any window hash at k ≤ 10;
+- the union of window and raw-before hashes;
+- missing pair hashes.
+
+The declared `protected_group_id` sets equal the independent G2+ components exactly.
+
+**Production validator on the real population**, with defects injected by the reviewer: **26/26 correct.**
+
+| Injected defect | Result |
+| --- | --- |
+| Missing target | `missing_eligible_targets`=1, no crash |
+| Unexpected target | `unexpected_targets`=1 |
+| Duplicate identical row / conflicting duplicate | `duplicate_assignment_rows`=1 / plus `multiple_partition_assignments`=1 |
+| `holdout`, `Train`, `None`, `""`, missing key, non-string server ID | invalid / invalid / missing / missing / malformed / malformed |
+| One tool of a multi-tool server moved | server, repository, protected-component and transitive checks |
+| Same move with the protected group ID relabelled to hide it | still caught by `server_overlap` and the independent `transitive_component_overlap`, so the check is **producer-independent** |
+| One server of a cross-server cluster moved | cluster (27), exact (27), normalized (27), pair, definition and history checks |
+| Repository-linked / package-linked server moved | `exact_repository_overlap` / `exact_package_overlap` |
+| Whole G2 group moved, linked only by shared history | `historical_definition_overlap`=5 plus transitive. With history not protected, the history check is non-blocking, but the declared-group check still fails. |
+| Whole valet component moved to test / whole rundata component to validation (no other overlap) | `material_exposure_violations`=51 / 28 |
+| Secondary flag, representative flag, change ID, history length or cluster ID altered | the matching mismatch check (=1 each) |
+| Cluster's representative removed in the source | `clusters_without_exactly_one_representative`=1 |
+| Two targets in different partitions with null hashes | counted as `missing_required_definition_hashes`=2, **never paired** |
+| Identical pair injected across partitions | pair and target-definition checks |
+| History hashes not supplied | `NOT_YET_CHECKABLE`, value `None` |
+
+Pilot, attack-template, loader and model-feature checks are `NOT_YET_CHECKABLE` with null values, not zeros. **The validator is reliable enough to serve as the freeze gate.**
+
+## R9. Test and determinism results
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Activity 03.03 tests | `uv run pytest -q tests/unit/test_histor_data_partitioning.py tests/unit/test_histor_partition_validation.py` | **53 passed** (36 + 17 collected cases; 28 + 14 functions with parametrization) |
+| Full suite | `uv run pytest -q -rs` | **184 passed, 6 skipped**. All skips are `set HISTOR_GOLDEN=1` (Phase 02 golden/r10 regression). |
+| Opt-in integration | `HISTOR_GOLDEN=1 uv run pytest -q -rs tests/integration` | **6 passed, 1 skipped** (needs `HISTOR_AUDIT_OUT`, a Phase 02 audit directory; not available; unrelated to 03.03) |
+| Lint / format | `uv run ruff check .` / `uv run ruff format --check .` | All checks passed / 136 files already formatted |
+| Fresh run 1 and run 2 | `uv run python pipelines/histor_data_partitioning.py --output-dir $SCRATCHPAD/rerun-{1,2}` from clean `3302900` | Exit 0; hard checks passed |
+| Determinism | SHA-256 of all 15 files: candidate a, candidate b, rerun 1, rerun 2 | **All 13 data artifacts are byte-identical across all four.** `partition_assignments.parquet` = `16772f55fcf11ec2a11b94b4ea265fbf541d755a1aaa46a3648cf29624d547f9` (claim reproduced). |
+| Manifest difference | JSON diff, candidate vs rerun | Only `git_revision` (`b77552f` → `3302900`) and `working_tree_status` (8 entries → empty). These are legitimate working-tree metadata. Candidate a = b manifest `d85f0843…64b2` (claim reproduced). The reruns have their own consistent manifest hash. |
+| Implementation utility | `notebooks/histor/…independent_validation.py` | Ran (exit 0). Used for comparison only, not relied upon. |
+
+**Test adequacy.** The tests cover every edge case required by the original review:
+
+- negative leakage;
+- configuration validation (6 invalid cases, plus an unknown objective and a missing key);
+- invalid registers (4 cases);
+- exposure pinning of whole components;
+- conflicting and unmatched pins;
+- a large indivisible group;
+- rare, empty, single-group and overlapping strata;
+- inheritance;
+- G2+ meaningful versus generic history and unresolvable history;
+- repeated and shuffled-input determinism;
+- an end-to-end manifest hash recompute;
+- the no-overwrite guarantee;
+- an index-hash mismatch.
+
+The tests use the production validator. The allocator is deterministic and seed-free, with no randomness anywhere in the module.
+
+## R10. Manifest verification
+
+| Item | Recorded | Recomputed |
+| --- | --- | --- |
+| Configuration SHA-256 / content | `e166ddb0…0f70` / embedded | Equal / `yaml.safe_load` equal |
+| Inputs (8): register, eligibility manifest and parquet, definition index, r8 manifest, summary, mapping, evidence | 8 hashes | **8/8 equal** |
+| Toolsets (verified through the index) | `a2314ff3…fba6` | Equal |
+| Definition index | Resolved from the r8 manifest's single `.sqlite` entry | Path and hash `a895a94a…1efb` equal |
+| Code (3 files) | 3 hashes | Equal to the committed `3302900` files |
+| Outputs | **13** hashes | **13/13 equal**. 13 + `manifest.json` + `manifest.json.sha256` = 15 files. |
+| External checksum | `manifest.json.sha256` | Equals SHA-256 of `manifest.json` |
+
+**Provenance is sufficient to reproduce the exact candidate**, as shown by R9. For the eventual freeze, regenerate from a clean committed tree so the manifest records a clean revision; the data artifacts will be identical. The report's "14 output SHA-256 values" and "14 data artifacts" should read 13 (REV-0303-011).
+
+## R11. Scientific policy text review (REV-0303-007)
+
+Spec §§7–11 contain explicit policies for:
+
+- counterpart inheritance;
+- exact-template protection;
+- the related-template similarity prerequisite;
+- the source-train/template-test prohibition (frozen targets are never moved);
+- template- versus family-disjoint designs;
+- natural versus constructed provenance;
+- the model-feature exclusion list (WARDEN, classifier, LLM, labels and rationales, routing, strata, provenance, partition metadata including group and exposure IDs, post-target information);
+- annotation context kept separate from model inputs;
+- insufficient-malicious-data prohibitions and permitted fallbacks;
+- a training-only pilot (#17);
+- exceptional repartitioning (new version, manifest and review);
+- the freeze gate.
+
+Inherited (I), new (N), pilot-dependent (P) and empirical (E) decisions are labelled, and no N, P or E item is marked approved. Future checks are described as future enforcement, not as verified. **Accepted.** The prevalence disclosure is missing (REV-0303-012).
+
+## R12. Findings from this re-review
+
+There are no new P0–P2 findings. All new findings are **P3, non-blocking**.
+
+| ID | Severity | Location | Observed | Expected / minimal correction | Regression test |
+| --- | --- | --- | --- | --- | --- |
+| REV-0303-011 | P3 | `reports/implementation/histor_data_partitioning_corrections.md` §§4, 7, 13, 14, 19 | (a) Unique servers "1,325/294/300" and unknown identity "2,761/531/445" do not match the artifacts or the reviewer's figures (1,356/285/278 and 2,615/551/571). (b) "All 9 objectives with tolerances": there are 8. (c) "14 output SHA-256 values" / "14 data artifacts": the manifest has 13. (d) "Nothing was committed" and an "uncommitted" base: the change set is now committed at `3302900`. (e) The rare-strata wording implies the minimum-population mechanism was applied; it was not triggered. Cosmetic: `_git` strips the porcelain output, so the first `working_tree_status` entry loses its leading space. | Correct the text. Add a note that the candidate manifest's `b77552f`+dirty code equals `3302900` by hash. | None (documentation) |
+| REV-0303-012 | P3 | Spec §4/§9; decision #6 | Under 60/15/25, test carries 25% of evidence groups but 15% of targets, so its candidate-evidence share (7.7% of test targets introduced-or-modified, against 3.8% in training) is enriched. Labeled class prevalence in test will therefore differ from training and the population. This affects precision and PR-AUC interpretation, and it is not disclosed. | State the enrichment in the spec. Require test prevalence to be reported, and prevalence-independent metrics (or prevalence-reweighted precision) used in evaluation. | None (text) |
+| REV-0303-013 | P3 | Spec §4 limitations | Held-out composition by group size: test holds 4.4% of its targets from 2–5-target groups (population 20.6%), and 65% of test groups are singletons (population 36%). This is disclosed only in the correction report. | Carry it into the spec limitations. Require size-band-stratified reporting of held-out metrics. | None (text) |
+| REV-0303-014 | P3 | Residual relatedness | One product is deployed twice: `com.prometiam/risk-mcp` (remote, unknown identity; 10 targets, validation) and `io.github.matiasmaquieira96/risk-mcp` (npm, repository `…/prometiam-risk-mcp`; 11 targets, train). They share 9 tool names and 1 identical 258-character description (`directors_network`), with no identical complete definition. G2/G2+/G3 cannot link them because unknown identity never links and the namespaces differ. A population screen (≥4 shared tool names, Jaccard ≥0.6, different groups) finds only 2 such pairs, and only this one crosses partitions. | Disclose. Validation only; impact is negligible. If a new candidate version is generated for any other reason, add this pair as a declared relatedness edge. | If adopted, a validator case for a declared manual relatedness edge |
+
+**Residual notes (not findings):**
+
+1. The validator receives every window hash, including generic ones, so it is stricter than the G2+ edge rule. With 0 generic overlaps this has no effect, but a future dataset containing generic cross-group overlap would fail hard checks until the validator is given the policy's edge set.
+2. The 03.02 "after-state block = priority review" rule is an annotation-routing rule and does not constrain partitioning.
+
+## R13. Remaining blockers
+
+- **Technical blockers for presenting to the researcher:** none.
+- **Blockers for freezing (outside this activity's code):**
+  1. Activities 03.01 (`VERIFICATION_INCOMPLETE`) and 03.02 (`IN_PROGRESS`) are not accepted.
+  2. Owner decisions #2–18 are pending, including approval of the exposure register policy.
+  3. A final regeneration from a clean committed tree is required, with the hard checks re-run on the frozen artifacts.
+
+## R14. Non-blocking scientific limitations
+
+- **No labels exist.** All strata are candidate-discovery evidence. Actual malicious counts are unknown, so **the 60/15/25 allocation of confirmed malicious samples has not been achieved and cannot be claimed.** Only the evidence-group planning objective was met.
+- Held-out data contains no introduced-block and no hidden-character evidence (exposure pinning).
+- Group-size composition (REV-0303-013), evidence enrichment (REV-0303-012), and after-state block coverage of 3 test groups.
+- The dominant component is 54.9% of training secondary targets, so group-weighted reporting is required.
+- The G2+ candidate is not namespace-disjoint; the G3 sensitivity uses the subset.
+- Identities are declared, not verified. One same-product pair is not captured (REV-0303-014).
+- The swap search is local and does not guarantee a global optimum.
+- The pre-generation declaration of objectives cannot be verified from repository history.
+
+## R15. Owner-decision recommendations (reviewer recommendations, not acceptance)
+
+| Decision | Recommendation | Reason |
+| --- | --- | --- |
+| G2+ grouping | **Approve** | Reproduced exactly. Necessary for k ≤ 10 windows (11 hashes already visible at k ≤ 5). Costs 7 groups with no concentration. |
+| Generic-definition exclusion rule | **Approve, with a note** | Conservative and does not trigger on this data. Revisit only if a future dataset produces generic overlap. |
+| 70/15/15 allocation | **Approve** | Adequate, with 0 breaches. A reasonable compromise between training size and held-out secondary diversity; not uniquely optimal. |
+| 70/15/15 group objective | **Approve** | 260 held-out groups per partition (v0.1: 31). |
+| 60/15/25 evidence allocation | **Approve, with disclosure** (REV-0303-012) | Achieves 66/17/27 introduced groups. Requires prevalence-aware reporting. It is a planning objective, not a class allocation. |
+| Objective weights and tolerances | **Approve, noting the limitation** | Sensible and all met. Pre-generation declaration is unverifiable from the repository. |
+| Material-exposure training restriction | **Approve (pin to train)** | Preserves held-out independence, and the alternative, exclusion, loses training signal. Accept the loss of held-out introduced-block and hidden-character evidence. |
+| Structural-exposure classification | **Approve** | Completeness check found no structural entry that shaped labeling. |
+| Dominant repository in training | **Approve** | The alternatives would make it about 44% of a held-out partition. |
+| Group-weighted reporting | **Approve** | Required by the dominant component and the group-size composition. |
+| Dominant-repository sensitivity | **Approve** | Training excluding the component; it stays in the canonical population. |
+| G3 sensitivity method | **Revise: subset primary, G3+ optional** | The subset keeps pairing and needs no retraining (test: 1,406 targets, 220 groups). |
+| Seed-free deterministic allocation | **Approve** | Verified byte-identical across 4 runs. |
+| After-state block allocation treatment | **Approve option 1 (describe-only, disclose)** | Persistent-only evidence, not the research target. Pre-register no test claim on persistent-versus-introduced discrimination. |
+| Constructed-sample inheritance | **Approve (policy); empirical enforcement deferred** | Spec §7 is complete. Enforcement is later-phase work. |
+| Freeze and exceptional repartitioning | **Approve** | New version, manifest and independent review; no post-result repartitioning. |
+
+## R16. Final readiness recommendation
+
+1. **Are all five original blocking findings technically resolved?** Yes (R3, R8–R10).
+2. **Are all five non-blocking findings adequately addressed?** Yes. The four new P3 items are documentation and disclosure items.
+3. **Is G2+ scientifically defensible?** Yes (R5).
+4. **Is the corrected allocator suitable for the thesis?** Yes, with the disclosed size-band, enrichment and after-state limitations (R6).
+5. **Is the prior-exposure policy properly implemented?** Yes. 0 of 79 material targets are held out, and the register is complete as far as the documents show. The policy is not yet owner-approved.
+6. **Is the leakage validator reliable?** Yes. 26/26 injected defects were handled correctly on the real population, and the checks are producer-independent.
+7. **Are configuration and manifest provenance complete?** Yes. Every hash recomputes. Regenerate from a clean tree at freeze.
+8. **Is the candidate deterministic and reproducible?** Yes. 13 data artifacts are byte-identical across 4 runs, and the assignment hash is reproduced.
+9. **Does the after-state block distribution require another correction?** No. Retain and disclose, unless the owner makes persistent-versus-introduced discrimination a primary claim.
+10. **Can the candidate be presented to the researcher for approval?** Yes. Correcting REV-0303-011 first is recommended.
+11. **Do any unresolved scientific decisions remain?** Yes. Decisions #2–18 are pending, and the after-state block and G3 method choices are open.
+12. **Do predecessor acceptance requirements still prevent freezing?** Yes. Activities 03.01 and 03.02 are unaccepted.
+
+**Technical approval is distinct from freeze authorization.** This re-review approves the candidate's readiness for researcher decision. It does not freeze the partition, mark Activity 03.03 complete, or authorize Activity 03.04.
+
+## Re-review log (v0.2)
+
+| Date | Revision | Verdict | Notes |
+| --- | --- | --- | --- |
+| 2026-12-08 | `3302900` / candidate `provisional-v0.2-20261208-a` | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | REV-0303-001 to -010 closed technically (owner decisions pending). New P3 findings REV-0303-011 to -014. Not frozen; predecessors unaccepted. |
