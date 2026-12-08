@@ -1,0 +1,16 @@
+partitioning:
+  version: provisional-v0.1
+  seed: 42
+  grouping_policy: exact_identity_extended
+  ratios:
+    train: 0.70
+    validation: 0.15
+    test: 0.15
+  feasibility_ratios:
+    - {train: 0.60, validation: 0.20, test: 0.20}
+    - {train: 0.70, validation: 0.15, test: 0.15}
+    - {train: 0.80, validation: 0.10, test: 0.10}
+inputs:
+  eligibility_dir: data/interim/histor/eligibility/r1-review-fixes-20261127
+  evidence_dir: data/interim/histor/labeling_feasibility/r8-20261207
+  mapping_file: data/interim/histor/labeling_feasibility/r8-20261207/target_mapping_verification.parquet
