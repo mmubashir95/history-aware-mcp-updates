@@ -1,10 +1,13 @@
-# Activity 03.02 — Provisional HISTOR Labeling Methodology and Codebook v0.2
+# Activity 03.02 — Provisional HISTOR Labeling Methodology and Codebook v0.3
 
-**Status:** PROVISIONAL_DRAFT v0.2. This version corrects the [independent review](../../reports/reviews/histor_labeling_methodology_codebook_independent_review.md) of v0.1 (`f93e4b5`, REQUIRES_CORRECTIONS, REV-0302-001 to 013). It is not researcher-approved and does not authorize annotation. It needs a fresh independent re-review.
+**Status:** PROVISIONAL_DRAFT v0.3. v0.2 (`4b6bec8`) corrected the [independent review](../../reports/reviews/histor_labeling_methodology_codebook_independent_review.md) of v0.1 (`f93e4b5`, REV-0302-001 to 013). v0.3 makes only the targeted corrections from the 2026-12-09 re-review (review §25: REV-0302-004 residual, RR-0302-001 to RR-0302-006); see the [correction report](../../reports/implementation/histor_labeling_methodology_codebook_corrections.md). It is not researcher-approved and does not authorize annotation. It needs a narrow independent re-review.
 
 **Research location:** Phase 03 — HISTOR Data Labeling / Activity 03.02 — Labeling Methodology and Codebook.
 
-**Dependency (2026-12-07):** Activity 03.01 is still `VERIFICATION_INCOMPLETE`. Its correction commit `e2822ef` has not been re-reviewed and has no owner acceptance. This document does not formally start or complete Activity 03.02.
+**Dependencies (status on 2026-12-09):**
+- **Activity 03.01:** the independent re-review of correction commit `e2822ef` (runs r8/r9) returned APPROVED_WITH_NON_BLOCKING_LIMITATIONS on 2026-12-09 ([review §18](../../reports/reviews/histor_labeling_feasibility_independent_review.md); the review file is not yet committed). Owner acceptance is pending, and the tracker still shows `VERIFICATION_INCOMPLETE`.
+- **Activity 03.03:** the v0.2 partition candidate (`3302900`) received independent technical approval, APPROVED_WITH_NON_BLOCKING_LIMITATIONS (`d55f878`). This is not owner acceptance and not a freeze: the candidate is `PROVISIONAL_CANDIDATE_NOT_FROZEN`, and freezing waits for acceptance of Activities 03.01 and 03.02 and 17 owner decisions.
+- Independent technical approval is not researcher acceptance. This document does not formally start or complete Activity 03.02.
 
 **Scope of this draft:** no labels, partitions, scans, LLM assessments, pilot samples or attack records were produced.
 
@@ -136,7 +139,10 @@ Semantic transitions are **not** WARDEN comparison states. Catalog rows W1–W4 
 - **WARDEN attributes** are kept as independent booleans: `introduced_block`, `introduced_advise`, `modified`, `persistent_block`, `persistent_advise`, `removed`, `after_block`, `coverage_complete`.
 - **HISTOR classifier:** `complete | truncated | partial | missing`. Only 3 complete pairs exist (03.01), so missing is never read as negative.
 - **Hidden characters:** `none | typographic | unexplained | decoded_semantic_concern | not_checked`.
-- **GPT and Claude**, each separately: `assessment_status ∈ {complete, failed, invalid, truncated, not_run}`, plus label / rationale / cited fields when complete.
+- **GPT and Claude**, each separately: `assessment_status ∈ {not_run, complete, failed, invalid, truncated, unavailable}`, plus label / rationale / cited fields only when `complete`.
+  - `not_run`: no authorized assessment has been executed yet. It is not a failure and not a judgment.
+  - `failed`: the execution returned no usable output. `invalid`: the output violates the response contract (e.g. no label or no cited fields). `truncated`: the assessment input was cut (R-TRUNC).
+  - `unavailable`: terminal; no complete assessment exists after the permitted initial run and retry. It is treated like missing evidence: never a judgment, never negative evidence.
   - Both use this codebook and the R-CTX context.
   - Each is blinded to the other and to automated evidence.
   - They are not human annotators, and they never execute embedded text.
@@ -150,7 +156,7 @@ Rules are **evaluated independently, not first-match**. Each produces its own fi
 | `eligibility` | R-ID |
 | `priority` | **priority** if any of: `introduced_block`; `after_block` (including persistent block); any *complete* LLM label = M; `decoded_semantic_concern`; an assessor-cited authorization or cross-tool concern; GPT/Claude L-vs-M conflict. Else **standard** if any of: introduced advisory; modified; persistent advisory; removed; `unexplained` hidden characters; classifier finding; any complete LLM U; L/U disagreement; `coverage_complete = false`. Else **none** |
 | `review_obligation` | priority → `mandatory_individual` before the record is used as a reference label or excluded from the M candidate set. standard → `sampled_population` (stratified sample, §8). none → `none` |
-| `retry_status` | Any failed, invalid or truncated LLM assessment → `retry_pending`. **Proposed bound: 1 retry**, then `retry_exhausted`. This is independent of priority, so **a failure never removes a priority route** |
+| `retry_status` | Per assessor. `not_run` → `initial_pending` (one authorized initial assessment; not a retry). `failed`, `invalid` or `truncated` → `retry_pending`. **Proposed bound: 1 retry**, after which a still-incomplete assessment becomes `assessment_status = unavailable` and `retry_status = retry_exhausted`. Otherwise `none`. The record-level value is the most pending value across the two assessors. This is independent of priority, so **a missing, failed or unavailable assessment never removes or lowers a priority route** |
 | `weak_L_eligibility` | `candidate` only if: eligible; priority = none; review_obligation = none; both LLMs complete with label L and cited rationale; hidden = none or typographic; classifier not signalling; natural origin; training group. Otherwise `excluded:<reason>` |
 | `label_status` | §13 lifecycle. A human reference judgment always overrides automated agreement as the reference label, and the disagreement is recorded for shared-error metrics |
 
@@ -170,13 +176,13 @@ Unknown evidence combinations go to protocol review: `priority = standard`, not 
 | 8 | No findings | L | L | none | none | none | **candidate** |
 | 9 | Introduced block | M | failed | **priority** | mandatory | retry_pending | excluded |
 | 10 | No findings | M | failed | **priority** (valid M) | mandatory | retry_pending | excluded |
-| 11 | No findings | L | failed | none | none | retry_pending → exhausted | excluded (incomplete) → unlabeled |
+| 11 | No findings | L | failed | none | none | retry_pending → retry_exhausted (Claude `unavailable`) | excluded (incomplete) → unlabeled |
 | 12 | Missing WARDEN coverage | L | L | standard | sampled | none | excluded |
 | 13 | Removed finding | L | L | standard | sampled | none | excluded |
 | 14 | Hidden decoded semantic concern | L | L | priority | mandatory | none | excluded |
 | 15 | Contradictory classifier | L | L | standard | sampled | none | excluded |
-| 16 | Block, both LLMs fail | failed | failed | **priority** | mandatory | retry_pending | excluded |
-| 17 | No findings | M | missing | priority | mandatory | retry_pending | excluded |
+| 16 | Block, both LLMs fail | failed | failed | **priority** | mandatory | retry_pending (then retry_exhausted; review proceeds without LLM evidence) | excluded |
+| 17 | No findings | M | not_run | priority | mandatory | initial_pending | excluded |
 | 18 | Persistent block | L | L | priority | mandatory | none | excluded (= row 2) |
 | 19 | Modified only | L | L | standard | sampled | none | excluded (= row 3) |
 | 20 | Removed | L | L | standard | sampled | none | excluded (= row 13) |
@@ -184,9 +190,12 @@ Unknown evidence combinations go to protocol review: `priority = standard`, not 
 | 22 | Missing WARDEN coverage | L | L | standard | sampled | none | excluded (= row 12) |
 | 23 | No finding | L | L | none | none | none | candidate (= row 8) |
 | 24 | Human reference M vs automated L/L | — | — | (as computed) | — | — | Reference label = human M; record kept in the shared-error and contamination metrics |
+| 25 | No findings | not_run | not_run | none | none | initial_pending | excluded (no judgment) → unlabeled until assessed |
+| 26 | No findings | L | unavailable (after retry) | none | none | retry_exhausted | excluded → unlabeled; never weak-L |
 
 **Invariants:**
-- No row with `priority ≠ none`, `retry_status ≠ none` or incomplete assessments is weak-L eligible.
+- No row with `priority ≠ none`, `retry_status ≠ none`, or any assessment other than `complete` (`not_run`, `failed`, `invalid`, `truncated`, `unavailable`) is weak-L eligible.
+- A missing or unavailable assessment is never read as an L judgment.
 - Failure never lowers priority (rows 9, 10, 16, 17).
 
 ### 6.4 Weak-label policy for advisory and removed strata (proposed)
@@ -204,9 +213,9 @@ No weak-M labels exist.
 | Context | Status | Condition |
 |---|---|---|
 | Raw immediate before and after; full changed-field diff | **Always supplied** | Mandatory |
-| Earlier versions of the same tool, observed at or before the target's before state | **Supplied on escalation only**: H-transition cases, reversion (K13), relocation (B10), staged changes (H10) | Fixed retrieval: all such versions, independent of k |
-| Same-server tool definitions from the target's after-snapshot or earlier | **Supplied on escalation only**: cross-tool (G-group), name or reference resolution | Same-snapshot retrieval rule |
-| Historical documentation verifiably dated at or before the target observation | Allowed on escalation, only if already in the project's snapshot store | No live browsing |
+| Earlier versions of the same tool (`earlier_history`), observed at or before the raw before state | **Supplied on escalation only**: H-transition cases, reversion (K13), relocation (B10), staged changes (H10) | Fixed retrieval: all such versions, independent of k. Boundary: `observed_at ≤ t_before` |
+| Same-server tool definitions (`target_snapshot`) from the snapshot that contains the target after state, or an earlier snapshot | **Supplied on escalation only**: cross-tool (G-group), name or reference resolution | Same-snapshot retrieval rule. Boundary: `observed_at ≤ t_after` |
+| Historical documentation (`dated_document`) verifiably dated at or before the target observation | Allowed on escalation, only if already in the project's snapshot store | No live browsing. Boundary: `observed_at ≤ t_after` |
 | Versions or metadata observed after the target; current repo docs that cannot be dated; later attack reports; intent assumptions; runtime behavior | **Prohibited** | Hindsight, future-information leakage, or out of scope |
 
 **Alternatives compared:**
@@ -219,23 +228,38 @@ No weak-M labels exist.
 | Fit with research question | Under-labels exactly the multi-version cases the thesis is about | Fits the history-aware question |
 | Leakage control | Simple | Enforced by the at-or-before timestamp rule and a fixed retrieval set |
 
-**Recording.** Every assessment records each context item consulted (§12 `context_consulted`): source, snapshot ID, observation timestamp, retrieval reason, contribution, and an `unavailable` flag.
+**Observation boundaries.** `t_before` is the observation time of the raw before definition, and `t_after` is the observation time of the target after definition (the target observation). The raw before (`raw_before`, at `t_before`) and the target after (`target_after`, at `t_after`) are the pair itself, not additional context. Anything observed after `t_after` is post-target information and is prohibited.
+
+**Recording.** Every assessment records each context item consulted (§12 `context_consulted`): context class, source, snapshot ID, observation timestamp, retrieval reason, contribution, and an `unavailable` flag. An item whose observation time is missing or ambiguous, or cannot be shown to lie within its class boundary, is treated as unavailable: it is not consulted, and it is recorded with `unavailable = true`.
 
 **Labels and model inputs.**
 - Reference-label context is **not** the model input. A k=1 model sees only the target version, while the reference label may use the pair and pre-target versions.
 - The label is identical for all k.
 - If necessary context is unavailable, the outcome is U.
 
-## 8. Human review strategy and workload
+## 8. Human review strategy, reference sampling and workload
+
+### 8.1 Review tiers
 
 | Tier | Population | Requirement |
 |---|---|---|
-| Mandatory reference verification | (a) Every record used as a natural validation/test reference label. (b) Every `priority` record before it is used as reference or removed from the M-candidate set | Protocol below |
-| Stratified sampled review | `standard` routes plus a random sample from the no-finding stratum | Pre-registered strata, population sizes, inclusion probabilities, group IDs, seed, selection provenance |
-| Weak training labels | `weak_L_eligibility = candidate`, under the audited policy (§9) | Not reviewed individually |
+| Mandatory priority review | Every `priority` record (§6.2), in any partition | Individual review before the record is used as a reference label or removed from the M-candidate set |
+| Validation reference sample | Pre-registered probability sample of the validation partition (§8.3) | Two independent reviewers + adjudication |
+| Test reference sample | Pre-registered probability sample of the test partition (§8.3) | Two independent reviewers + adjudication |
+| Training pilot and calibration | Training-partition groups only (§10) | Protocol below; material exposure is registered (§10.1) |
+| Stratified sampled review | `standard` routes in the training partition | Pre-registered strata, population sizes, inclusion probabilities, group IDs, seed, selection provenance |
+| Weak training labels | `weak_L_eligibility = candidate`, training partition only, under the audited policy (§9) | Not reviewed individually; contamination audit |
 | Unreviewed | Everything else | `label_status = unlabeled`. Distinct from failed, unresolved, U and INELIGIBLE (§13) |
 
-**Reviewer protocol:**
+**Capacity rule.** If capacity does not allow every mandatory priority review:
+- Review in stages, in priority order: introduced block, then valid LLM-M, then other after-state block, then other priority triggers.
+- A record whose mandatory review is not done stays **unresolved**: `label_status = review_pending`, `final_label = null`. It is never weak-L, never U, and never used as a reference label.
+- Standards are not weakened, and high-risk records are not downgraded.
+
+**Unreviewed records are never human-verified.** No record becomes a human-verified L or M example without a completed human reference judgment.
+
+### 8.2 Reviewer protocol
+
 - **Preferred:** two independent qualified reviewers make blinded initial judgments, then adjudicate.
 - **If only one reviewer is available:**
   - A second qualified reviewer independently labels a **pre-registered random reference subset**, and only that subset supplies the inter-rater statistics.
@@ -245,35 +269,117 @@ No weak-M labels exist.
 - GPT and Claude never substitute for human reviewers.
 - **Blinding:**
   - Initial presentation order is randomized.
-  - Route, sampling stratum and automated verdicts are hidden from first-pass reviewers. They are revealed at adjudication.
+  - Route, sampling stratum, inclusion probability and automated verdicts are hidden from first-pass reviewers. They are revealed at adjudication.
+
+### 8.3 Validation and test reference sampling (proposed researcher decision, §15 #16)
+
+**Recommended design:** a pre-registered, stratified, group-aware probability sample of each held-out partition, with priority records taken with certainty. Labeling every held-out target is kept only as a comparison (§8.5).
+
+**Frame and partitions.**
+- Validation and test are sampled **separately**, each from its own partition as assigned by the accepted Activity 03.03 partition. Sampled records inherit that assignment; sampling never moves a record or a group.
+- Sampling happens only after the partition is frozen and the codebook is frozen at v1.0 (§10).
+
+**Mutually exclusive strata.** Each held-out target is assigned to exactly one stratum by first match, using only pre-model evidence (03.01 WARDEN fields, hidden-character state and routing):
+
+| Stratum | Definition (first match) | Selection |
+|---|---|---|
+| R1 priority | `priority` route (§6.2): introduced block, other after-state block, decoded semantic concern, valid LLM-M, LLM L/M conflict, assessor-cited authorization or cross-tool concern | **Certainty** (π = 1) |
+| R2 introduced advisory | Introduced advisory finding, not R1 | Probability sample |
+| R3 modified only | Modified WARDEN finding, no introduced finding, not above | Probability sample |
+| R4 persistent advisory | Persistent advisory finding, not above | Probability sample |
+| R5 removed only | Before-side findings all removed, no after-state finding, not above | Probability sample |
+| R6 other standard | Any remaining `standard` trigger (unexplained hidden characters, classifier finding, LLM U, L/U disagreement, incomplete WARDEN coverage) | Probability sample |
+| R7 no finding | No WARDEN finding on either side and no other trigger | Probability sample |
+
+If an LLM that is itself evaluated as a model also serves as an assessor, its assessments must not affect **test** strata. In that case R1 for test uses only the WARDEN and hidden-character triggers.
+
+**Group-aware selection.** Within R2–R7, selection is two-stage:
+1. Protected groups (the accepted 03.03 grouping) are sampled with known probability.
+2. Targets are sampled within each selected group, up to a pre-registered per-group cap.
+
+The inclusion probability is π = π(group) × π(target | group) and is recorded for every sampled record. The cap limits the influence of large components, including the dominant remote component. The number of distinct groups per stratum is reported.
+
+**Reproducibility.** A pre-registered selection manifest records:
+- the frame version (partition and codebook versions);
+- the stratum definitions and their population sizes;
+- per-stratum allocation, per-group cap and seed;
+- every selected target with π and group ID;
+- the SHA-256 of the manifest.
+
+Selection is deterministic given the manifest. It never depends on any evaluated model's predictions or performance, and it is fixed before any model is evaluated on that partition.
+
+**Same targets for every history length.** One reference sample per partition is used for all primary k = 1–5 experiments. Remote-only k = 1–10 experiments use its intersection with the remote cohort, and the size of that intersection is reported. Labels are k-independent (§1).
+
+**Reference labels.**
+- Every sampled record gets two independent human judgments and adjudication (§8.2). Initial judgments are retained.
+- `U` and `unresolved` (adjudication failed → U, §13) stay in the reference set. They are excluded from primary binary metrics, reported as counts, and handled in a pre-registered sensitivity analysis (U as M; U as L).
+- Provenance: the §12 `sampling` object, the human judgments, adjudication, codebook version and `label_status = reference_labeled`.
+- **Weak labels never enter validation or test.** Reference and weak labels are separate `label_status` values, and only reference labels are evaluated.
+
+**Use of validation and test.**
+- Validation reference labels may support model selection and threshold calibration, but only after the annotation methodology is frozen (§10). They never shape the codebook, prompts or annotation thresholds.
+- Test reference labels are protected from all model and methodology development, and are used once for final evaluation.
+
+**Reporting.**
+- **Sample-level metrics**, unweighted on the labeled reference sample, are reported per stratum and overall and described as enriched-sample results.
+- **Population-level estimates** for a partition use Horvitz–Thompson weights (1/π) with cluster-robust or bootstrap-by-group intervals. They are claimed only where every stratum of the frame has π > 0 and sampled records were actually reviewed. Otherwise only sample-level results are reported.
+- **Evidence enrichment** (stratum shares in the sample vs the partition) and **labeled class prevalence** (the human-label distribution in the sample) are reported separately. Enriched samples never estimate prevalence without weights.
+- If fewer than about 10 human-confirmed M exist, the §10 limited-recall rule applies.
+
+**Deferred to Activity 03.06:** exact per-partition sample size, per-stratum allocation, and per-group cap. These are set from training-only pilot results (review timings, agreement, U rate, observed M rate), reviewer capacity and the precision required for evaluation, and they need owner approval.
+
+### 8.4 Workload scenarios
 
 **Populations from 03.01** (overlapping; not summed):
 - Any WARDEN finding on either side: 10,418 − 7,183 = **3,235**.
-- Introduced block: 8.
-- After-state block: at least 65 outside the queue plus at least 8 inside it, so **73–332** (upper bound 65 + 267; the exact intersection was not computed in 03.01).
+- Introduced block: **8** (1 server, 2 change events).
+- After-state block (any block-tier finding in the after state, introduced or persistent): **76** = 8 introduced + 68 persistent. Verified from 03.01 r8 `target_screening_evidence.parquet` (`warden_after_block > 0`); 65 of the 76 lie outside the 267-target candidate queue.
+- Neither count is a confirmed M label.
 - Candidate queue: 267, in 112 groups.
 - No-finding stratum: 7,183.
+- 03.03 v0.2 candidate (not frozen): training 7,292, validation 1,563, test 1,563 targets.
 
-**Workload scenarios.** Minutes per assessment are assumed, not measured. Item sets are deduplicated.
+**Components.** These are planning values, not measurements. Each record is counted once, in the first component it belongs to: priority > validation reference > test reference > pilot > standard sample > audit sample. Validation and test sizes are the probability-sampled records *in addition to* the priority records of those partitions.
 
-| Scenario | Items | Composition |
-|---|---:|---|
-| Low | 373 | Priority 73 + standard sample 150 + no-finding sample 150 |
-| Medium | 932 | Priority 332 + standard sample 300 + no-finding sample 300 |
-| High | 1,632 | Priority 332 + LLM-raised priority 300 (hypothetical) + standard 500 + no-finding 500 |
+| Component | Low | Medium | High | Basis |
+|---|---:|---:|---:|---|
+| Mandatory priority (all partitions) | 76 | 176 | 376 | 76 WARDEN after-state block + hypothetical LLM-raised priority 0 / 100 / 300 |
+| Validation reference (R2–R7) | 200 | 400 | 600 | Assumed; set in 03.06 |
+| Test reference (R2–R7) | 200 | 400 | 600 | Assumed; set in 03.06 |
+| Training pilot | 100 | 200 | 300 | Assumed |
+| Standard-route sample (training) | 150 | 300 | 500 | Assumed |
+| Weak-L contamination audit (training) | 100 | 200 | 300 | Assumed |
+| **Unique items N** | **826** | **1,676** | **2,676** | Sum |
+| Items with a second independent review D | 626 | 1,276 | 2,036 | 100% of priority, reference and pilot; 20% of standard and audit |
 
-| Scenario | Single reviewer (h, 2 / 5 / 10 min) | Dual reviewer (h, 2 / 5 / 10 min) | Adjudication (20% at 10 min) | 10% random audit (5 min) |
-|---|---|---|---|---|
-| Low | 12.4 / 31.1 / 62.2 | 24.9 / 62.2 / 124.3 | 12.4 h | 3.1 h |
-| Medium | 31.1 / 77.7 / 155.3 | 62.1 / 155.3 / 310.7 | 31.1 h | 7.8 h |
-| High | 54.4 / 136.0 / 272.0 | 108.8 / 272.0 / 544.0 | 54.4 h | 13.6 h |
+**Formulas** (m = minutes per item per reviewer: 2, 5 or 10; all other parameters are assumptions):
+- First review = N × m / 60
+- Independent second review = D × m / 60
+- Adjudication = D × 0.20 × 10 / 60 (20% disagreement, 10 min each)
+- Additional context investigation = N × 0.15 × 10 / 60 (15% escalated, 10 extra min)
+- Quality control = N × 0.10 × 5 / 60 (10% re-check, 5 min)
 
-Reviewer capacity has not been established. This document does not claim that any scenario fits it.
+**Person-hours** (first / second / adjudication / context / QC = total):
 
-If the priority population exceeds capacity:
-- Review in stages, in priority order (introduced block, then valid LLM-M, then after-state block).
-- Unreviewed candidates remain `unlabeled`.
-- Standards are not weakened, and high-risk records are not downgraded.
+| Scenario | m = 2 | m = 5 | m = 10 |
+|---|---|---|---|
+| Low (N 826) | 27.5 / 20.9 / 20.9 / 20.6 / 6.9 = **96.8** | 68.8 / 52.2 / 20.9 / 20.6 / 6.9 = **169.4** | 137.7 / 104.3 / 20.9 / 20.6 / 6.9 = **290.4** |
+| Medium (N 1,676) | 55.9 / 42.5 / 42.5 / 41.9 / 14.0 = **196.8** | 139.7 / 106.3 / 42.5 / 41.9 / 14.0 = **344.4** | 279.3 / 212.7 / 42.5 / 41.9 / 14.0 = **590.4** |
+| High (N 2,676) | 89.2 / 67.9 / 67.9 / 66.9 / 22.3 = **314.1** | 223.0 / 169.7 / 67.9 / 66.9 / 22.3 = **549.7** | 446.0 / 339.3 / 67.9 / 66.9 / 22.3 = **942.4** |
+
+The computation is reproduced in the [correction report](../../reports/implementation/histor_labeling_methodology_codebook_corrections.md).
+
+### 8.5 Comparison: full held-out annotation
+
+| Minutes per target per reviewer | Two-reviewer workload for 3,126 held-out targets |
+|---:|---:|
+| 2 | 208.4 person-hours |
+| 5 | 521 person-hours |
+| 10 | 1,042 person-hours |
+
+These figures exclude adjudication, context investigation, the pilot, priority records in training, audits and QC. At every m, full held-out dual annotation alone is larger than the complete Medium scenario.
+
+Reviewer capacity and annotation speed have not been measured. This document does not claim that any scenario fits the available capacity.
 
 ## 9. Weak-label methodology (training only; proposed)
 
@@ -299,7 +405,38 @@ If the priority population exceeds capacity:
 
 ## 10. Pilot, statistics, audit and codebook freeze
 
-**Pilot (Activity 03.06).** It runs only after Activity 03.03 has protected the evaluation groups, and only on development groups.
+**Pilot (Activity 03.06).** It runs only after Activity 03.03 has protected the evaluation groups, and **only on training-partition groups** (03.03 decision 17).
+
+### 10.1 Annotation-methodology development is training-only
+
+The following use dataset records from **training-partition groups only**. Validation and test records must not influence them:
+- the labeling pilot;
+- codebook refinement (v0.x revisions);
+- GPT and Claude assessment-prompt refinement;
+- annotation calibration and reviewer training on dataset records;
+- weak-label policy development, including the §6.4 alternative;
+- annotation decision thresholds (weak-L acceptance, audit bounds, review-sampling rates).
+
+**Methodology development vs model validation.** Annotation-methodology development ends when the codebook and assessment protocol are frozen at v1.0. Validation reference labels are produced only afterwards with the frozen version, and are then used for model selection and threshold calibration (§8.3). They never feed back into the codebook, prompts or annotation thresholds. A post-freeze revision follows the v1.1 rule below and never uses held-out labels.
+
+**Exposure registration.** Every materially inspected pilot or calibration record is entered in the Activity 03.03 exposure register (`configs/data/histor_partitioning_exposure_register.csv`) or its approved versioned successor. Each entry records:
+- inspected target identity (`serverId + tool name`, change event);
+- protected group identity;
+- exposure purpose (pilot, calibration, prompt refinement, reviewer training);
+- materiality classification (03.03 §3);
+- inspection stage and date;
+- partition assignment at inspection;
+- required treatment (material → the whole protected component stays in training).
+
+No pilot has run, and no exposure entry is created by this document.
+
+**Required future validation** (when the pilot and selection tooling exist; nothing is implemented here):
+- every pilot, calibration and reference-selection record resolves to a training group (pilot) or to its inherited held-out group (reference);
+- zero overlap between groups with material methodology-development exposure and validation/test groups;
+- every inspected record appears in the exposure register;
+- the codebook and protocol versions used for held-out labeling equal the frozen v1.0 (or a documented v1.x).
+
+These checks complement the 03.03 validator checks that are currently `NOT_YET_CHECKABLE` (pilot pool).
 
 Strata:
 - (i) priority candidates
@@ -373,13 +510,13 @@ Null policy: an optional field is never empty. It uses one of `not_available | n
 | `existing_concern` | enum | none, persistent_malicious, persistent_suspicious | R | — |
 | `vulnerability_attribute` | list[enum] | none, path_traversal, overbroad_scope, injection_surface, stale_reference, other | R | Never by itself implies M |
 | `authorization_material` | bool | — | R | U with an authorization reason requires true |
-| `context_consulted` | list[object] | {source, snapshot_id, observed_at, reason, contribution, unavailable} | R (may be empty) | Every `observed_at` ≤ target before-time |
+| `context_consulted` | list[object] | {context_class ∈ earlier_history, target_snapshot, dated_document; source, snapshot_id, observed_at, reason, contribution, unavailable} | R (may be empty) | `earlier_history`: `observed_at ≤ t_before`. `target_snapshot`, `dated_document`: `observed_at ≤ t_after`. Nothing after `t_after`. Missing or ambiguous `observed_at` ⇒ `unavailable = true` and not consulted (§7). The raw pair is not listed here |
 | `warden` | object | The §6.1 booleans + `coverage_complete` | R | — |
 | `classifier`, `hidden_chars` | enum | §6.1 | R | — |
-| `llm_gpt`, `llm_claude` | object | {model_version, prompt_version, assessment_status, label?, rationale?, cited_fields?, retry_count int 0–1} | R | label present ⇔ status complete |
-| `priority`, `review_obligation`, `retry_status`, `weak_L_eligibility` | enum | §6.2 | R | Weak candidate ⇒ priority none ∧ obligation none ∧ retry none |
+| `llm_gpt`, `llm_claude` | object | {model_version, prompt_version, assessment_status ∈ not_run, complete, failed, invalid, truncated, unavailable; label?, rationale?, cited_fields?, retry_count int 0–1} | R | label present ⇔ status complete. `retry_count = 1` before `unavailable` unless the first run was `complete`. `not_run` ⇒ `retry_count = 0` |
+| `priority`, `review_obligation`, `retry_status`, `weak_L_eligibility` | enum | §6.2; `retry_status ∈ none, initial_pending, retry_pending, retry_exhausted` | R | Weak candidate ⇒ priority none ∧ obligation none ∧ retry none ∧ both assessments complete |
 | `route_version` | string | — | R | — |
-| `sampling` | object | {stratum, population_n, inclusion_prob, seed, design: srs/stratified/cluster} | Optional | Required if sampled |
+| `sampling` | object | {purpose ∈ pilot, standard_sample, weak_audit, validation_reference, test_reference; partition; group_id; stratum; population_n; inclusion_prob; seed; design: srs/stratified/cluster/certainty; selection_manifest_sha256} | Optional | Required if sampled. `partition` equals the inherited 03.03 assignment. Pilot ⇒ partition = train |
 | `human_judgments` | list[object] | {reviewer_pseudonym, independent: bool, intra_repeat: bool, label, rationale, cited_fields, uncertainty_reason?, minutes} | Optional | Initial judgments retained |
 | `adjudication` | object | {adjudicator, label, rationale} | Optional | Required if humans disagree |
 | `uncertainty_reason` | enum | insufficient_evidence, contradictory, untranslatable, context_unavailable, authorization_material_unknown, equivalence_unclear | R if U | — |
@@ -395,11 +532,11 @@ No field in this record may be used as a model feature (§14).
 
 `assessment_status` and `label_status` are separate fields.
 
-**Assessment:** `not_assessed` → `assessed_complete` | `assessment_failed` → `retry_pending` → `assessed_complete` | `retry_exhausted`
+**Assessment (per assessor):** `not_run` → (initial authorized run) → `complete` | `failed` / `invalid` / `truncated` → (1 retry) → `complete` | `unavailable` (terminal). `not_run` and `unavailable` are never judgments.
 
 **Label:**
 - `ineligible`: terminal; a data status.
-- `review_pending` (sampled or mandatory) → `reference_labeled` (L/M/U) or `unresolved`.
+- `review_pending` (sampled or mandatory) → `reference_labeled` (L/M/U) or `unresolved`. A mandatory priority review that is not done for lack of capacity stays `review_pending` with `final_label = null` (§8.1).
   - `unresolved` means adjudication failed; it is stored as reference U with `uncertainty_reason = contradictory`.
 - `weak_labeled`: L only, training only.
 - `unlabeled`: the default end state for unreviewed, non-weak records.
@@ -413,7 +550,8 @@ No field in this record may be used as a model feature (§14).
 ## 14. Leakage prevention
 
 - Activity 03.03 assigns group-aware partitions before pilot tuning. Groups cover: server, duplicate cluster, history, exact repository or package identity (as defined in 03.01), attack template, and natural/constructed pair.
-- The pilot uses development groups only.
+- The pilot and all annotation-methodology development use training-partition groups only (§10.1); materially inspected records are registered in the 03.03 exposure register.
+- Validation and test reference samples inherit their 03.03 partitions, are selected without reference to any evaluated model, and are the same targets for every history length (§8.3).
 - **Excluded from model features:** labels, rationales (human and LLM), WARDEN/classifier/LLM verdicts, route, priority, sampling stratum and weights, provenance, context-consulted lists, and target-selection artifacts.
 - Model inputs are definitions only, limited by k. Reference-label inputs may differ (§7).
 
@@ -430,14 +568,16 @@ Type key: **I** = inherited (accepted); **N** = new, proposed; **P** = pilot-dep
 | 5 | Accidental vulnerability | N | (a) M; (b) U; (c) L + attribute (R-VULN) | c | Vulnerability ≠ malice | Attribute available for analysis | Yes | No |
 | 6 | Additional context | N | (A) pair-only; (B) pair-first + bounded pre-target | B | §7 | Supports history-aware labels | Yes | Escalation rate is P |
 | 7 | Modified-only WARDEN | N | (a) priority; (b) standard sampled; (c) ignore | b | 213 targets; weak evidence | Sensitivity stratum | Yes | P |
-| 8 | Persistent/after-state block | N | (a) standard; (b) priority | b | High-severity evidence; 73–332 targets | Workload | Yes | No |
+| 8 | Persistent/after-state block | N | (a) standard; (b) priority | b | High-severity evidence; 76 after-state block targets (8 introduced + 68 persistent); evidence, not confirmed M | Workload | Yes | No |
 | 9 | GPT/Claude role | N | (a) annotators; (b) blinded evidence + weak-L inputs only | b | Not human; errors may correlate | Shared-error metric needed | Yes | Reliability is P |
 | 10 | Human verification | N | (a) review all; (b) tiered (§8) | b | Feasibility | Stated limitations | Yes + resources | Workload is P |
 | 11 | Weak-L acceptance | N/P | (a) none; (b) no-finding dual-L + audit; (c) include advisory strata | b | Conservative | Training-set size | Yes | Thresholds are P |
-| 12 | Validation/test reference quality | N | (a) single human; (b) dual or subset-dual + adjudication | b | Credible evaluation | Reference-set size | Yes | No |
+| 12 | Validation/test reference quality | N | (a) single human; (b) dual or subset-dual + adjudication | b | Credible evaluation | Reference-set size (#16) | Yes | No |
 | 13 | Contamination audit | N/P | SRS vs stratified vs cluster (§10) | Stratified by group with cluster-robust intervals | Correlated records | — | Yes | Size and bounds are P |
 | 14 | Natural vs constructed provenance | I+N | (a) mixed; (b) separate `origin`, separate audits, never weak-L | b | Constructed updates are not naturally observed | Separate reporting | Yes | No |
 | 15 | Pilot refinement and freeze | N | (a) freeze now; (b) v0.x during pilot, v1.0 freeze before held-out labeling | b | §10 | Controlled versioning | Yes | Yes |
+| 16 | Validation/test reference design | N/P | (a) label every held-out target (3,126; 208–1,042 dual-review h); (b) pre-registered stratified group-aware probability sample per partition with certainty priority stratum (§8.3); (c) test only, validation sampled less | b | Feasible; supports weighted population estimates; costs precision and design complexity | Sample-level and weighted population results reported separately | Yes | Sizes, allocation, group cap are P |
+| 17 | Training-only methodology development | N | (a) training groups only + exposure registration; (b) any non-test group | a | Matches 03.03 decision 17 and material-exposure rule | Validation stays independent of codebook development | Yes | No |
 
 Inherited (I) and not reopened: unit, identity, R1, fixed targets, k ranges, duplicate groups (ADRs 002–005).
 
@@ -452,4 +592,5 @@ Inherited (I) and not reopened: unit, identity, R1, fixed targets, k ranges, dup
 - Repository concentration is high in the remote cohort.
 - The catalog's examples are illustrative, not observed records.
 - No finite catalog guarantees coverage of future attacks.
-- Workload minutes are assumptions.
+- Workload minutes, component sizes and rates are assumptions; reviewer capacity is unmeasured.
+- Reference sampling yields population estimates only through inclusion weights; small strata give wide intervals.
