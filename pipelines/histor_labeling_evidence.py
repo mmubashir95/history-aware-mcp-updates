@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from mcp_history_security.data.histor.labeling_evidence import (
@@ -18,7 +19,10 @@ def main() -> None:
     args = parser.parse_args()
     print(
         run_labeling_evidence_preparation(
-            args.evidence_dir, args.partition_dir, args.output_dir
+            args.evidence_dir,
+            args.partition_dir,
+            args.output_dir,
+            command=["python", *sys.argv],
         )
     )
 

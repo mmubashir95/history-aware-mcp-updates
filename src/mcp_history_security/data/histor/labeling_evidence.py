@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import csv
 import json
+import platform
+import subprocess
 from collections import Counter
+from importlib.metadata import version
 from pathlib import Path
 
 import pyarrow as pa
@@ -21,7 +24,42 @@ EXPECTED_ASSIGNMENT_SHA256 = (
     "16772f55fcf11ec2a11b94b4ea265fbf541d755a1aaa46a3648cf29624d547f9"
 )
 PARTITIONS = ("train", "validation", "test")
+# r8 hidden-character transition contract (Activity 03.01 summary.json).  r8
+# records occurrence transitions only; no value is a semantic Unicode
+# determination, so every value except ``none`` is unresolved evidence.
+HIDDEN_CHANGE_STATES = frozenset(
+    {
+        "none",
+        "introduced",
+        "modified",
+        "persistent_unchanged",
+        "removed",
+        "indeterminate",
+    }
+)
+HIDDEN_REASON = "hidden_character_evidence_pending_semantic_assessment"
+# Annotation-only detail carried for later authorized assessment (REV-004).
+# Like every evidence and route field here, none may be a model feature (§14).
+CARRIED_EVIDENCE_DETAIL = (
+    "warden_state",
+    "warden_before_findings",
+    "warden_after_findings",
+    "classifier_before_findings",
+    "hidden_added_code_points",
+    "hidden_modified_subtype",
+)
+CARRIED_MAPPING_DETAIL = (
+    "target_timestamp",
+    "before_definition_status",
+    "after_definition_status",
+)
+CARRIED_ASSIGNMENT_DETAIL = (
+    "material_exposure_ids",
+    "primary_cohort",
+    "source_identity",
+)
 REQUIRED_EVIDENCE_COLUMNS = {
+    *CARRIED_EVIDENCE_DETAIL,
     "server_id",
     "tool_name",
     "target_change_id",
@@ -48,6 +86,7 @@ REQUIRED_EVIDENCE_COLUMNS = {
     "hidden_fields",
 }
 REQUIRED_MAPPING_COLUMNS = {
+    *CARRIED_MAPPING_DETAIL,
     "server_id",
     "tool_name",
     "target_change_id",
@@ -57,6 +96,23 @@ REQUIRED_MAPPING_COLUMNS = {
     "after_definition_hash",
     "mapping_status",
 }
+REQUIRED_ASSIGNMENT_COLUMNS = {
+    *CARRIED_ASSIGNMENT_DETAIL,
+    "server_id",
+    "tool_name",
+    "target_change_id",
+    "partition",
+    "protected_group_id",
+    "existing_duplicate_cluster_id",
+    "duplicate_representative",
+    "secondary_cohort",
+    "eligible_history_length",
+    "target_id",
+}
+CODE_FILES = (
+    Path(__file__),
+    Path(__file__).resolve().parents[4] / "pipelines" / "histor_labeling_evidence.py",
+)
 
 
 def _key(row: dict) -> tuple[str, str, int]:
@@ -102,10 +158,15 @@ def _route(evidence: dict) -> tuple[str, list[str], list[str]]:
         standard.append("persistent_advisory")
     if _positive(evidence, "warden_removed"):
         standard.append("removed")
-    if evidence["hidden_change"] in {"introduced", "modified"}:
-        # r8 records an occurrence transition, not a semantic Unicode judgment.
-        standard.append("hidden_character_evidence_pending_semantic_assessment")
-    if evidence["classifier_state"] == "finding":
+    if evidence["hidden_change"] != "none":
+        # Any hidden-character state other than ``none`` (including persistent,
+        # removed, indeterminate and unknown values) is unresolved: §6.2 routes
+        # ``unexplained`` characters and unknown combinations to standard.  It
+        # is review evidence only, never a malicious judgment.
+        standard.append(HIDDEN_REASON)
+    if evidence["classifier_state"] == "finding" or _positive(
+        evidence, "classifier_after_findings"
+    ):
         standard.append("classifier_finding")
     if evidence["warden_coverage"] != "both_scanned":
         standard.append("coverage_complete_false")
@@ -124,7 +185,25 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def _input_hashes(evidence_dir: Path, partition_dir: Path) -> dict[str, str]:
+def _git(*args: str) -> str:
+    """Return git output, or an explicit marker when git is unavailable."""
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            check=True,
+            capture_output=True,
+            text=True,
+            cwd=Path(__file__).resolve().parent,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        return f"unavailable: {error}"
+    # Trailing newline only: porcelain status columns start with a space.
+    return result.stdout.rstrip("\n")
+
+
+def _input_hashes(
+    evidence_dir: Path, partition_dir: Path, expected_assignment_sha256: str
+) -> dict[str, str]:
     manifest_path = evidence_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expected = manifest.get("outputs_sha256")
@@ -153,17 +232,26 @@ def _input_hashes(evidence_dir: Path, partition_dir: Path) -> dict[str, str]:
     if not assignment.is_file():
         raise ValueError(f"frozen assignments missing: {assignment}")
     actual = sha256_file(assignment)
-    if actual != EXPECTED_ASSIGNMENT_SHA256:
+    if actual != expected_assignment_sha256:
         raise ValueError("frozen assignment SHA-256 does not match v1.0 record")
     hashes["frozen/partition_assignments.parquet"] = actual
     return hashes
 
 
 def run_labeling_evidence_preparation(
-    evidence_dir: Path, partition_dir: Path, output_dir: Path
+    evidence_dir: Path,
+    partition_dir: Path,
+    output_dir: Path,
+    *,
+    command: list[str] | None = None,
+    expected_assignment_sha256: str = EXPECTED_ASSIGNMENT_SHA256,
 ) -> dict:
-    """Write deterministic, labeling-ready evidence joined to frozen partitions."""
-    hashes = _input_hashes(evidence_dir, partition_dir)
+    """Write deterministic, labeling-ready evidence joined to frozen partitions.
+
+    ``expected_assignment_sha256`` exists only so small test fixtures can be
+    gated; the CLI always uses the frozen v1.0 value.
+    """
+    hashes = _input_hashes(evidence_dir, partition_dir, expected_assignment_sha256)
     evidence = _read(
         evidence_dir / "target_screening_evidence.parquet", REQUIRED_EVIDENCE_COLUMNS
     )
@@ -171,19 +259,7 @@ def run_labeling_evidence_preparation(
         evidence_dir / "target_mapping_verification.parquet", REQUIRED_MAPPING_COLUMNS
     )
     assignments = _read(
-        partition_dir / "partition_assignments.parquet",
-        {
-            "server_id",
-            "tool_name",
-            "target_change_id",
-            "partition",
-            "protected_group_id",
-            "existing_duplicate_cluster_id",
-            "duplicate_representative",
-            "secondary_cohort",
-            "eligible_history_length",
-            "target_id",
-        },
+        partition_dir / "partition_assignments.parquet", REQUIRED_ASSIGNMENT_COLUMNS
     )
     evidence_by_key = {_key(row): row for row in evidence}
     mapping_by_key = {_key(row): row for row in mapping}
@@ -199,6 +275,10 @@ def run_labeling_evidence_preparation(
         raise ValueError("r8 contains an unverified target mapping")
     if any(row["partition"] not in PARTITIONS for row in assignments):
         raise ValueError("frozen assignments contain an invalid partition")
+    unknown_hidden = {row["hidden_change"] for row in evidence} - HIDDEN_CHANGE_STATES
+    if unknown_hidden:
+        # Reject at the boundary; _route would still fail closed to standard.
+        raise ValueError(f"unknown hidden_change values: {sorted(unknown_hidden)}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
@@ -247,6 +327,9 @@ def run_labeling_evidence_preparation(
             "classifier_state": item["classifier_state"],
             "hidden_change": item["hidden_change"],
             "hidden_fields": item["hidden_fields"],
+            **{name: item[name] for name in CARRIED_EVIDENCE_DETAIL},
+            **{name: mapped[name] for name in CARRIED_MAPPING_DETAIL},
+            **{name: assigned[name] for name in CARRIED_ASSIGNMENT_DETAIL},
             "existing_candidate_queue": (
                 item["warden_state"] == "finding"
                 or item["classifier_state"] == "finding"
@@ -343,17 +426,38 @@ def run_labeling_evidence_preparation(
             for reason, count in sorted(reason_counts.items())
         ],
     )
+    output_keys = [_key(row) for row in records]
     validation = {
         "target_count": len(records),
-        "identity_sets_equal": True,
-        "mapping_verified": len(records),
+        "identity_sets_equal": set(output_keys)
+        == target_keys
+        == set(mapping_by_key)
+        == set(assignment_by_key),
+        "mapping_verified": sum(r["mapping_status"] == "verified" for r in records),
         "assignment_sha256": hashes["frozen/partition_assignments.parquet"],
-        "duplicate_output_targets": 0,
-        "missing_partition_assignments": 0,
-        "unexpected_targets": 0,
-        "semantic_labels_assigned": 0,
-        "weak_labels_assigned": 0,
-        "human_verified_records": 0,
+        "duplicate_output_targets": len(output_keys) - len(set(output_keys)),
+        "missing_partition_assignments": len(target_keys - set(assignment_by_key)),
+        "unexpected_targets": len(set(output_keys) - target_keys),
+        "semantic_labels_assigned": sum(
+            r["semantic_label"] is not None for r in records
+        ),
+        "weak_labels_assigned": sum(
+            r["weak_legitimate_label"] is not None for r in records
+        ),
+        "human_verified_records": sum(bool(r["human_verified"]) for r in records),
+        "assessments_run": sum(
+            r[name] != "not_run"
+            for r in records
+            for name in ("gpt_assessment_status", "claude_assessment_status")
+        ),
+        "non_unlabeled_records": sum(r["label_status"] != "unlabeled" for r in records),
+        "materially_exposed_targets": sum(
+            bool(r["material_exposure_ids"]) for r in records
+        ),
+        "materially_exposed_outside_train": sum(
+            bool(r["material_exposure_ids"]) and r["partition"] != "train"
+            for r in records
+        ),
     }
     (output_dir / "validation.json").write_text(
         json.dumps(validation, indent=2, sort_keys=True) + "\n", encoding="utf-8"
@@ -376,7 +480,29 @@ def run_labeling_evidence_preparation(
         "input_sha256": hashes,
         "output_sha256": output_hashes,
         "routing_codebook": "Activity 03.02 §6.2",
-        "assignment_sha256": EXPECTED_ASSIGNMENT_SHA256,
+        "assignment_sha256": expected_assignment_sha256,
+        "input_paths": {
+            "r8_evidence_dir": str(evidence_dir),
+            "frozen_partition_dir": str(partition_dir),
+        },
+        # Execution metadata below legitimately differs between runs; the
+        # deterministic data artifacts are exactly those in output_sha256.
+        "execution": {
+            "command": command,
+            "git_revision": _git("rev-parse", "HEAD"),
+            "working_tree_status": _git("status", "--porcelain").splitlines(),
+            "code_sha256": {path.name: sha256_file(path) for path in CODE_FILES},
+            "python_version": platform.python_version(),
+            "dependency_versions": {
+                name: version(name) for name in ("pyarrow", "PyYAML")
+            },
+        },
+        "deterministic_data_artifacts": sorted(output_hashes),
+        "annotation_detail_retrieval": (
+            "Carried fields are copied verbatim; all other r8, mapping and "
+            "assignment fields are retrieved by joining (server_id, tool_name, "
+            "target_change_id) to the hash-pinned files in input_sha256."
+        ),
         "records": len(records),
         "deterministic_order": "server_id, tool_name, target_change_id",
     }
