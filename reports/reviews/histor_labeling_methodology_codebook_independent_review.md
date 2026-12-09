@@ -680,3 +680,29 @@ These are calibration questions that Activity 03.06 should settle empirically. T
 | Date | Revision | Verdict | Notes |
 |---|---|---|---|
 | 2026-12-09 | `4b6bec8` | REQUIRES_CORRECTIONS | REV-0302-004 partially closed (P1); RR-0302-001 (P2) blocking; RR-0302-002 to 006 non-blocking; narrow re-review after the text corrections |
+
+## 26. Narrow re-review of v0.3 — 2026-12-09 (blocking corrections only)
+
+**Scope.** Restricted at the owner's direction to REV-0302-004 (residual) and RR-0302-001 in commit `c1cda6f`, plus a direct check of RR-0302-002 to 006. The comprehensive audit (§§1–24) was not repeated. Sample sizes, reviewer capacity, timings, thresholds and reliability are deferred to Activity 03.06 by design, and are not assessed as defects.
+
+**Independence note.** The v0.3 corrections were authored in an earlier implementer session. This re-review was run in a separate reviewer session against the committed text and the r8 data. It relies on no implementer claim without rechecking it.
+
+### 26.1 Verdict: APPROVED_WITH_NON_BLOCKING_LIMITATIONS, ready for researcher acceptance
+
+| Finding | Check | Result | Status |
+|---|---|---|---|
+| REV-0302-004 (P1) | §8.1 tiers include validation and test reference samples. §8.3 defines a pre-registered, group-aware, stratified probability sample: R1 (priority) taken with certainty and R2–R7 mutually exclusive by first match, with π = π(group)·π(target\|group), a selection manifest with SHA-256, independence from model outputs, the same targets for all k, U/unresolved handling, no weak labels in evaluation, sample-level vs HT-weighted reporting, and separate prevalence reporting. §8.4 includes both reference components. §8.5 sizes the full held-out alternative. §15 #16 records the alternatives | Workload recomputed independently: N 826 / 1,676 / 2,676; D 626 / 1,276 / 2,036; totals 96.8 / 169.4 / 290.4, 196.8 / 344.4 / 590.4, 314.1 / 549.7 / 942.4. Full held-out 208.4 / 521.0 / 1,042.0 h. All match. The design is defined and included in the workload, which is what the original finding required | **Closed** |
+| RR-0302-001 (P2) | §10 "only on training-partition groups (03.03 decision 17)". §10.1 lists the training-only activities, separates methodology development from model validation, requires exposure-register entries with 7 attributes, and states the future checks. §14 and §15 #17 are consistent. No "development groups" text remains | Consistent with 03.03 spec §3 and decision #17 | **Closed** |
+| RR-0302-002 | 76 = 8 + 68 | Recounted from r8 `target_screening_evidence.parquet`: `warden_after_block>0` = 76, `warden_new_block>0` = 8, every one also after-state block | Closed |
+| RR-0302-003 | No `defect_attribute`, `path_traversal_possible`, `transition_note`, `non_semantic` or `data_issue = chronology` in the catalog | grep: 0 hits | Closed |
+| RR-0302-004 | `not_run` → `initial_pending`, row 17 and row 25, invariants and §12/§13 lifecycle | Consistent | Closed |
+| RR-0302-005 | `earlier_history` ≤ t_before; `target_snapshot`/`dated_document` ≤ t_after; §7 = §12 | Consistent | Closed |
+| RR-0302-006 | Dependency header | Corrected; stale "not yet committed" wording fixed directly in this pass (now `9d29ebd`), and the corrections report base revision now names `c1cda6f` | Closed |
+
+**No blocking finding remains.** The scientific limitations of §22 and the pilot matters of §25.5 stand. Reference-set sizes, allocation and the per-group cap need owner approval after the 03.06 pilot.
+
+### Re-review log (v0.3)
+
+| Date | Revision | Verdict | Notes |
+|---|---|---|---|
+| 2026-12-09 | `c1cda6f` + direct text fixes | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | REV-0302-004 and RR-0302-001 closed; RR-0302-002–006 closed; ready for researcher acceptance |

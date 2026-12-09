@@ -2,9 +2,9 @@
 
 **Research location:** Phase 03 — HISTOR Data Labeling / Activity 03.01 —
 Labeling Feasibility Analysis (formerly Step 09.0).
-**Status:** `VERIFICATION_INCOMPLETE` until fresh independent scientific review
-and owner acceptance. This report is the implementer's account; it does not
-approve its own work.
+**Status:** `COMPLETED`. The owner formally accepted it on 2026-12-09, with the
+independent verdict APPROVED_WITH_NON_BLOCKING_LIMITATIONS ([acceptance record](../../docs/research/phase03_activities_0301_0303_acceptance_record.md)). This report
+is the implementer's account; acceptance rests on the independent review.
 **Snapshot:** HISTOR 2026-11-16. **Accepted Phase 02 source:**
 `data/interim/histor/eligibility/r1-review-fixes-20261127/`.
 **Current run:** `data/interim/histor/labeling_feasibility/r8-20261207/`
@@ -332,7 +332,7 @@ deduplicated union 258.
 | | Previous r4 output | Corrected r6 |
 | --- | --- | --- |
 | "WARDEN new, classifier not" | 258 (read as disagreement) | 0 comparable; 258 classifier-unavailable |
-| "Neither" | 10,160 (read as clean) | 3 comparable clean; 10,157 classifier-unavailable |
+| "Neither" | 10,160 (read as clean) | 3 comparable without a newly introduced finding (2 of the 3 carry persistent after-state WARDEN findings); 10,157 classifier-unavailable |
 
 **Interpretation.** Combining the sources does not currently improve
 candidate discovery; agreement, precision or recall cannot be estimated from 3
@@ -525,7 +525,7 @@ among the 10,151 targets outside the queue.
 
 | ID | Severity | Defect (r4) | Scientific impact | Correction (r6) | Regression test |
 | --- | --- | --- | --- | --- | --- |
-| IMPL-01 | P1 | `screening_overlap.csv` encoded missing classifier evidence as "no new finding" | 258 targets presented as disagreements; 10,160 as "neither", conflating 3 comparable-clean with 10,157 unknown | Three-state evidence per source; all 9 combinations; reconciliation assertion; block-only scope | `test_missing_classifier_evidence_is_not_a_clean_result`, `test_warden_state_distinguishes_unscanned_from_no_finding`, end-to-end overlap test |
+| IMPL-01 | P1 | `screening_overlap.csv` encoded missing classifier evidence as "no new finding" | 258 targets presented as disagreements; 10,160 as "neither", conflating 3 comparable targets without a newly introduced finding with 10,157 unknown | Three-state evidence per source; all 9 combinations; reconciliation assertion; block-only scope | `test_missing_classifier_evidence_is_not_a_clean_result`, `test_warden_state_distinguishes_unscanned_from_no_finding`, end-to-end overlap test |
 | IMPL-02 | P2 | Hidden-character change combined persistence and modification (`retained_or_modified`, 28) | Could not tell whether the update changed hidden characters | Per-path ordered comparison: 19 persistent, 9 modified (3 added, 6 removed-only); fields and added code points reported | `test_hidden_*` (4 tests) and end-to-end raw-pair test |
 | IMPL-03 | P2 | Repository/package identifiers reported as "publisher" (`publisher_distribution.csv`, `publisher_extended_*`) | Overstated attribution; implied ownership evidence that does not exist | Renamed to source identity; `identity_type` and `attribution_reliability` columns; unverified namespace reported separately; concentration across cohorts | `test_source_identity_is_exact_and_never_an_owner`, end-to-end identity test |
 | IMPL-04 | P2 | Classifier `ambiguous` merged "all checked but truncated" with "partially checked" | Tool-evaluated evidence indistinguishable from unknown coverage | States `complete` / `truncated` / `partial` / `missing`; severity change reported as `modified` | `test_classifier_side_states_and_other_tool_findings`, `test_classifier_severity_change_is_modified_not_new` |
@@ -727,7 +727,7 @@ of `64b8d1d` (r6) found the numerical analysis correct (10,418 mappings,
 REQUIRES_CORRECTIONS for five definition, description and provenance
 findings. Its findings and verdict are unchanged; this section records the
 implementer's corrections, which await narrow independent re-review. Base
-revision: `ec02daa` (working-tree changes, uncommitted).
+revision: `ec02daa` plus working-tree changes, since committed as `e2822ef`; the committed module SHA-256 equals the r8/r9 manifest `code_sha256` (RR-003). The manifests are not rewritten.
 
 | ID | Severity | Correction | Evidence |
 | --- | --- | --- | --- |
@@ -750,7 +750,7 @@ data/interim/histor/labeling_feasibility/r8-20261207`, repeated as
 records `git_revision ec02daa`, the uncommitted working-tree files at run
 time, module SHA-256 `c39fbd80…e05ec886` and input hashes identical to r6.
 
-**r6 → r8 differences.** 7 of 11 r6 outputs are byte-identical
+**r6 → r8 differences.** 6 of 11 r6 files (10 outputs + manifest) are byte-identical
 (classifier coverage, grouping, hidden characters, identity concentration,
 source identities, target mapping). Every other difference is additive or a
 rename:

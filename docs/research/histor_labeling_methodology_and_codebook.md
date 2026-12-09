@@ -1,11 +1,11 @@
 # Activity 03.02 — Provisional HISTOR Labeling Methodology and Codebook v0.3
 
-**Status:** PROVISIONAL_DRAFT v0.3. v0.2 (`4b6bec8`) corrected the [independent review](../../reports/reviews/histor_labeling_methodology_codebook_independent_review.md) of v0.1 (`f93e4b5`, REV-0302-001 to 013). v0.3 makes only the targeted corrections from the 2026-12-09 re-review (review §25: REV-0302-004 residual, RR-0302-001 to RR-0302-006); see the [correction report](../../reports/implementation/histor_labeling_methodology_codebook_corrections.md). It is not researcher-approved and does not authorize annotation. It needs a narrow independent re-review.
+**Status:** ACCEPTED v0.3. The owner formally accepted it on 2026-12-09, with the independent verdict APPROVED_WITH_NON_BLOCKING_LIMITATIONS (narrow re-review §26 of the [independent review](../../reports/reviews/histor_labeling_methodology_codebook_independent_review.md)); see the [acceptance record](phase03_activities_0301_0303_acceptance_record.md). Decisions #1–#17 are approved; pilot-dependent (P) elements remain pending empirical determination in Activity 03.06. Annotation of held-out records waits for the v1.0 codebook freeze (§10). Earlier history: v0.2 (`4b6bec8`), v0.3 targeted corrections (`c1cda6f`).
 
 **Research location:** Phase 03 — HISTOR Data Labeling / Activity 03.02 — Labeling Methodology and Codebook.
 
 **Dependencies (status on 2026-12-09):**
-- **Activity 03.01:** the independent re-review of correction commit `e2822ef` (runs r8/r9) returned APPROVED_WITH_NON_BLOCKING_LIMITATIONS on 2026-12-09 ([review §18](../../reports/reviews/histor_labeling_feasibility_independent_review.md); the review file is not yet committed). Owner acceptance is pending, and the tracker still shows `VERIFICATION_INCOMPLETE`.
+- **Activity 03.01:** the independent re-review of correction commit `e2822ef` (runs r8/r9) returned APPROVED_WITH_NON_BLOCKING_LIMITATIONS on 2026-12-09 ([review §18](../../reports/reviews/histor_labeling_feasibility_independent_review.md); review committed at `9d29ebd`). Owner acceptance is pending, and the tracker still shows `VERIFICATION_INCOMPLETE`.
 - **Activity 03.03:** the v0.2 partition candidate (`3302900`) received independent technical approval, APPROVED_WITH_NON_BLOCKING_LIMITATIONS (`d55f878`). This is not owner acceptance and not a freeze: the candidate is `PROVISIONAL_CANDIDATE_NOT_FROZEN`, and freezing waits for acceptance of Activities 03.01 and 03.02 and 17 owner decisions.
 - Independent technical approval is not researcher acceptance. This document does not formally start or complete Activity 03.02.
 
@@ -557,7 +557,9 @@ No field in this record may be used as a model feature (§14).
 
 ## 15. Researcher decision register
 
-Type key: **I** = inherited (accepted); **N** = new, proposed; **P** = pilot-dependent.
+Type key: **I** = inherited (accepted); **N** = new; **P** = pilot-dependent.
+
+**Owner approval (2026-12-09):** decisions #1–#17 are approved as recommended. Every element marked as P (pilot-dependent: rates, sizes, allocation, per-group cap, thresholds, reliability, escalation and U rates) remains **pending empirical determination** in Activity 03.06 and needs a further owner approval.
 
 | # | Decision | Type | Alternatives | Recommended | Justification / trade-off | Thesis consequence | Owner approval | Pilot |
 |---|---|---|---|---|---|---|---|---|

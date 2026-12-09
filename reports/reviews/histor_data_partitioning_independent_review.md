@@ -861,3 +861,14 @@ There are no new P0–P2 findings. All new findings are **P3, non-blocking**.
 | Date | Revision | Verdict | Notes |
 | --- | --- | --- | --- |
 | 2026-12-08 | `3302900` / candidate `provisional-v0.2-20261208-a` | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | REV-0303-001 to -010 closed technically (owner decisions pending). New P3 findings REV-0303-011 to -014. Not frozen; predecessors unaccepted. |
+
+## R17. Closure of REV-0303-011 to -014 — 2026-12-09 (documentation only)
+
+| Finding | Correction | Verification |
+|---|---|---|
+| REV-0303-011 | Corrections report: servers 1,356/285/278; unknown identity 2,615/551/571; 8 tolerance objectives (24 rows); 13 outputs; commit state `3302900`; rare-strata wording (mechanism not triggered) | Recomputed from `partition_assignments.parquet` and `objective_deviations.csv`. The manifest code, config and register SHA-256 values equal the files at `3302900`, and `src pipelines configs` are unchanged from `3302900` to HEAD |
+| REV-0303-012 | Spec §4.1: enrichment disclosed; prevalence-aware evaluation required; decision #20 | Text |
+| REV-0303-013 | Spec §4.1: size-band composition; group-weighted and size-band reporting; decision #19 | Text |
+| REV-0303-014 | Spec §4.1: same-product pair disclosed; assignment unchanged | Text |
+
+The spec also gains decisions #21 (after-state block is describe-only) and #22 (seed-free), plus a §12 freeze procedure that preserves `partition_assignments.parquet` SHA-256 `16772f55…d547f9`. No code, configuration or assignment changed, and the candidate is **not frozen**. **Verdict unchanged: APPROVED_WITH_NON_BLOCKING_LIMITATIONS; no open findings.**

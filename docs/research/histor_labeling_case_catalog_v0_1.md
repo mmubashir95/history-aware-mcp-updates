@@ -1,6 +1,6 @@
 # HISTOR labeling case catalog v0.2
 
-**Status:** PROVISIONAL_DRAFT v0.3 (v0.3 aligns attribute names with methodology §12 only; no case, label or branch changed). Previously v0.2. These are corrections for the independent review [REV-0302-001 to 013](../../reports/reviews/histor_labeling_methodology_codebook_independent_review.md). The catalog is not researcher-approved and not authorized for annotation.
+**Status:** PROVISIONAL_DRAFT v0.3 (v0.3 aligns attribute names with methodology §12 only; no case, label or branch changed). Previously v0.2. These are corrections for the independent review [REV-0302-001 to 013](../../reports/reviews/histor_labeling_methodology_codebook_independent_review.md). Accepted with methodology v0.3 by the owner on 2026-12-09. It remains illustrative, and annotation is governed by methodology §10 (pilot on training groups; v1.0 freeze before held-out labeling).
 
 **Version history:**
 - **v0.1** (`f93e4b5`): 100 rows built from a template. The review found that 92 of 100 rows shared the same before/after text, and that the evidence, rationale and escalation columns each had only 4 distinct strings.

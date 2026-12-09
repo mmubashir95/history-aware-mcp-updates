@@ -447,3 +447,7 @@ acceptance is still required. `research_progress.md` correctly stays at
 | Date | Revision | Verdict | Notes |
 | --- | --- | --- | --- |
 | 2026-12-09 | `e2822ef` (r8/r9) | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | REV-001–005 closed; RR-001–003 P3 open, text only; ready for researcher acceptance |
+
+### 18.6 Closure of RR-001 to RR-003 — 2026-12-09
+
+Corrected directly at the owner's direction (text only, findings report): RR-001 "3 comparable without a newly introduced finding (2 of the 3 carry persistent after-state WARDEN findings)" in both cells; RR-002 "6 of 11 r6 files"; RR-003 base revision now states committed `e2822ef`. I verified that the committed module SHA-256 `c39fbd80…e05ec886` equals `code_sha256` in both the r8 and r9 manifests, and the manifests were not rewritten. No output, count or decision changed. **Verdict unchanged: APPROVED_WITH_NON_BLOCKING_LIMITATIONS; no open findings; ready for researcher acceptance.**

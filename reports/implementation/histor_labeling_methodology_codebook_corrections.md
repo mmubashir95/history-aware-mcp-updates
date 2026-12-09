@@ -3,7 +3,7 @@
 **Research location:** Phase 03 — HISTOR Data Labeling / Activity 03.02 — Labeling Methodology and Codebook.
 **Status:** PROVISIONAL_DRAFT v0.3. Not researcher-approved, not accepted, not complete. Awaiting a narrow independent re-review.
 **Responds to:** [independent review §25](../reviews/histor_labeling_methodology_codebook_independent_review.md) (re-review of `4b6bec8`, REQUIRES_CORRECTIONS).
-**Base revision:** `d55f878` (HEAD), plus uncommitted working-tree changes. Nothing is committed.
+**Base revision:** `d55f878`, plus working-tree changes, since committed as `c1cda6f`.
 **Scope:** documentation only. No labels, LLM assessments, scans, pilot or reference samples, exposure entries, partitions or model runs were produced. Phase 02, Activity 03.01 and Activity 03.03 artifacts are unchanged. The verdicts of the independent reviews are unchanged.
 
 ## 1. Correction matrix

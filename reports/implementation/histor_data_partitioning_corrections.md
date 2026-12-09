@@ -7,7 +7,7 @@ Partitioning and Leakage Prevention.
 [independent review](../reviews/histor_data_partitioning_independent_review.md)
 of `a55bc45`.
 
-**Base revision:** `b77552f`, with uncommitted changes listed in §19.
+**Base revision:** `b77552f`, with the changes listed in §19, since committed as `3302900` (REV-0303-011). The candidate manifest records `b77552f` plus a dirty tree; its code, configuration and exposure-register SHA-256 values equal the files at `3302900` (verified 2026-12-09).
 
 **Status:**
 
@@ -103,10 +103,12 @@ They are engineering proposals, not statistical thresholds.
 
 **Feasibility:**
 
-- All 9 objectives with tolerances are within tolerance for the selected
+- All 8 objectives with tolerances (24 partition rows) are within tolerance for the selected
   candidate (`objective_deviations.csv`).
-- Three populations are below the minimum of 10 and are reported as rare
-  strata, not optimized:
+- Three rare populations are not configured allocation objectives and are
+  reported as describe-only strata. The `minimum_objective_population`
+  mechanism was not triggered, because every configured objective has a
+  population of at least 109:
   - introduced block (1 group);
   - hidden-character change (1 group);
   - complete classifier pairs (3).
@@ -259,8 +261,9 @@ groups (v0.1: 60.4% across 8 groups).
 groups.** After-state block is a describe-only stratum (persistent evidence) and
 was not an allocation objective. Whether to add it is an owner question (§17).
 
-Unique servers are 1,325 / 294 / 300. Unknown-identity targets are
-2,761 / 531 / 445.
+Unique servers are 1,356 / 285 / 278. Unknown-identity targets are
+2,615 / 551 / 571 (corrected under REV-0303-011; recomputed from
+`partition_assignments.parquet`).
 
 ## 8. Original versus corrected comparison
 
@@ -446,7 +449,7 @@ inputs. There is no seed.
   runs.
 - An extra check against the immediately preceding code revision: that revision
   differed only in how the definition index path is resolved. Its outputs match
-  these in all 14 data artifacts; only the manifest differs.
+  these in all 13 data artifacts; only the manifest differs.
 
 **Independent utility.**
 [histor_data_partitioning_independent_validation.py](../../notebooks/histor/histor_data_partitioning_independent_validation.py)
@@ -500,7 +503,7 @@ This is implementation-side evidence, not the fresh independent review.
 - primary, secondary, representative and group counts, by partition;
 - register hash, material treatment and pins;
 - validation summary;
-- 14 output SHA-256 values;
+- 13 output SHA-256 values;
 - volatile fields and limitations.
 
 The manifest does not hash itself. `manifest.json.sha256` is the external
@@ -591,7 +594,7 @@ uv run pytest -q
 uv run ruff check . && uv run ruff format --check .
 ```
 
-## 19. Exact change set (uncommitted, on `b77552f`)
+## 19. Exact change set (on `b77552f`; committed as `3302900`)
 
 | File | Change |
 | --- | --- |
@@ -617,7 +620,7 @@ Generated artifacts under `data/interim/` are git-ignored and stay local:
 - `provisional-v0.2-20261208-a` and `-b`;
 - the v0.1 runs `provisional-20261208-a` and `-b`, preserved unchanged.
 
-Nothing was committed or pushed.
+At the time of writing nothing was committed; the change set was later committed as `3302900` (REV-0303-011).
 
 ### Verification table (actual commands, 2026-12-08)
 

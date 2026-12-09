@@ -2,12 +2,17 @@
 
 **Artifact state:** `PROVISIONAL_CANDIDATE_NOT_FROZEN` (v0.2, 2026-12-08).
 **Version history:** v0.1 (`a55bc45`) → independent review REQUIRES_CORRECTIONS
-→ v0.2 consolidated corrections (REV-0303-001 to REV-0303-010).
+→ v0.2 consolidated corrections (REV-0303-001 to REV-0303-010) → independent
+re-review APPROVED_WITH_NON_BLOCKING_LIMITATIONS (`d55f878`) → v0.2.1
+documentation-only disclosures (REV-0303-011 to REV-0303-014, 2026-12-09).
+v0.2.1 changes no code, configuration or assignment: the verified
+`partition_assignments.parquet` SHA-256 remains
+`16772f55fcf11ec2a11b94b4ea265fbf541d755a1aaa46a3648cf29624d547f9`.
 
 This specification defines how candidate partitions are generated for the fixed
 Phase 02 target population. It does not create labels, approve a methodology or
-freeze a research dataset. Activities 03.01 and 03.02 are not accepted.
-Every policy introduced in v0.2 is a **proposal awaiting owner approval**.
+freeze a research dataset by itself; the freeze follows §12.
+Activities 03.01 and 03.02 were accepted on 2026-12-09, and the owner approved the v0.2 policies (decisions #2–#22) the same day.
 
 ## 1. Inputs and unit
 
@@ -125,10 +130,17 @@ The loss is the weighted absolute share deviation, plus 100 × any deviation
 beyond tolerance, plus 3 × any excess of a held-out partition's largest group
 over 10% of that partition's planned size.
 
-Rare strata are reported but not optimized: an objective whose population is
-below 10 cannot meet a percentage. On the accepted data these are the single
-introduced-block group, the single hidden-character group and the 3 complete
-classifier pairs.
+Rare strata are not configured objectives; they are describe-only. The
+`minimum_objective_population` safeguard (an objective below 10 cannot meet a
+percentage) exists but was not triggered on the accepted data, because every
+configured objective has a population of at least 109. The describe-only rare
+strata are the single introduced-block group, the single hidden-character group
+and the 3 complete classifier pairs. After-state block evidence (76 targets) is
+also a describe-only stratum, not an allocation objective; test holds 3 such
+targets in 3 groups.
+
+There are 8 tolerance-controlled objectives (24 partition rows), all within
+tolerance (`objective_deviations.csv`).
 
 **Algorithm.** The algorithm is deterministic and seed-free.
 
@@ -235,6 +247,42 @@ chosen k. For k=1 that is the target version only. Models must never receive:
 Labels are supervised targets only. The annotation-context policy (03.02 §7) is
 separate from this model-input policy.
 
+### 4.1 Disclosed composition limitations (v0.2.1; REV-0303-012 to -014)
+
+**Evidence enrichment and prevalence (REV-0303-012).** Under the 60/15/25
+evidence objective, test receives about 25% of evidence groups but 15% of
+targets. Introduced-or-modified candidate evidence is therefore about 7.7% of
+test targets against about 3.8% of training targets (independent review R12).
+Labeled class prevalence in test is expected to differ from training and from
+the population. Evaluation must therefore:
+
+- report the labeled class prevalence of each evaluated partition;
+- use prevalence-independent metrics (for example ROC-AUC, recall, FPR) as
+  primary, and report precision and PR-AUC either with the partition prevalence
+  stated alongside or reweighted to a stated reference prevalence;
+- never read held-out precision as population precision.
+
+The 60/15/25 split is a planning objective for candidate evidence, not a
+confirmed class allocation.
+
+**Group-size composition (REV-0303-013).** Training holds 645 of 717
+two-to-five-target groups (90%). Test draws 4.4% of its targets from such groups
+(population 20.6%), and 65% of test groups are singletons (population 36%).
+Held-out metrics must be reported both target-weighted and group-weighted, and
+stratified by group-size band (singleton, 2–5, 6+).
+
+**Same-product pair not linked by G2+ (REV-0303-014).** `com.prometiam/risk-mcp`
+(remote, unknown identity; 10 targets, validation) and
+`io.github.matiasmaquieira96/risk-mcp` (npm, repository `…/prometiam-risk-mcp`;
+11 targets, training) share 9 tool names and one identical 258-character
+description, with no identical complete definition. Unknown identity never
+links and the namespaces differ, so no grouping level joins them. A population
+screen (≥4 shared tool names, Jaccard ≥0.6, different groups) finds 2 such pairs;
+only this one crosses partitions. The impact is confined to validation and is
+negligible. The assignment is **not** changed; if a new candidate version is
+ever generated for another reason, this pair becomes a declared relatedness
+edge with a validator case.
+
 ## 9. Insufficient malicious data (REV-0303-007)
 
 **Prohibited:**
@@ -259,28 +307,32 @@ and an independent review.
 ## 10. Research decision register
 
 Types: **I** = inherited (accepted); **N** = new, proposed; **P** =
-pilot-dependent; **E** = future empirical. No N, P or E decision is approved.
+pilot-dependent; **E** = future empirical. The owner approved decisions #2–#22 on 2026-12-09 ([acceptance record](phase03_activities_0301_0303_acceptance_record.md)). Pilot-dependent and future-empirical elements remain pending empirical determination.
 
 | # | Decision | Type | Alternatives | Recommended | Justification / trade-off | Evidence | Approval |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Unit, identity, fixed targets, k ranges, duplicate clusters | I | — | — | ADRs 002–005 | Phase 02 | Accepted |
-| 2 | Protected grouping | N | G1; G2; G2+; G3 | G2+ | G2 plus 7 merges; prevents shared-history leakage at negligible diversity cost | `grouping_comparison.csv`, `historical_overlap_audit.csv` | Pending |
-| 3 | Generic-definition rule for G2+ | N | none; any hash; description/schema rule | description <20 chars and no input properties | Avoids merging unrelated generic tools; 0 hashes generic on the data | audit CSV | Pending |
-| 4 | Overall ratio | N | 60/20/20; 70/15/15; 80/10/10 | 70/15/15 | All adequate. 70/15/15 balances training size against 47 secondary groups per held-out partition (80/10/10: 31) | `ratio_comparison.csv` | Pending |
-| 5 | Group allocation objective (70/15/15) | N | target-only; joint target+group | joint | Original allocation: 31 held-out groups per partition | §4 | Pending |
-| 6 | Evidence-group objective 60/15/25 | N | proportional; 60/15/25 | 60/15/25 | Planning objective only; not a class allocation | `objective_deviations.csv` | Pending |
-| 7 | Tolerances and weights | N | — | §4 table | Engineering choices declared before generation; not statistical thresholds | config | Pending |
-| 8 | Material exposure | N | pin to train; exclude from evaluation; ignore | pin to train | Keeps held-out evaluation independent of methodology development | register | Pending |
-| 9 | Structural exposure | N | material; non-material | non-material | No security judgement derived | register | Pending |
-| 10 | Dominant component | N | train; validation; test; exclude | train + group-weighted reporting + sensitivity | ~44% of a held-out partition otherwise | `dominant_placement_sensitivity.csv` | Pending |
-| 11 | Identity normalization | N | accepted; normalized | accepted | Identical components; no silent semantics change | `grouping_comparison.csv` | Pending |
-| 12 | G3 sensitivity method | N | separate candidate; consistent subset; both | both, pre-registered | Independence preserved; neither reused unchanged | `g3_sensitivity.csv` | Pending |
-| 13 | Duplicate representatives | I+N | representatives only; all members inherit | all members inherit group partition | Duplicates never cross partitions | validator | Pending |
-| 14 | Constructed-sample inheritance and template rules | N/E | §7 | §7 | Template grouping is later-phase work | — | Pending |
-| 15 | Model-feature exclusions | N | §8 | §8 | Prevents label and evidence leakage | — | Pending |
-| 16 | Insufficient-malicious fallback | N/E | §9 | §9 | Depends on labeled counts | — | Pending |
-| 17 | Pilot drawn from training groups only | N/P | train only; any | train only | Exposure control | — | Pending |
-| 18 | Freeze and exceptional repartitioning | N | §9 | new version + review | Prevents post-hoc tuning | — | Pending |
+| 2 | Protected grouping | N | G1; G2; G2+; G3 | G2+ | G2 plus 7 merges; prevents shared-history leakage at negligible diversity cost | `grouping_comparison.csv`, `historical_overlap_audit.csv` | Approved 2026-12-09 |
+| 3 | Generic-definition rule for G2+ | N | none; any hash; description/schema rule | description <20 chars and no input properties | Avoids merging unrelated generic tools; 0 hashes generic on the data | audit CSV | Approved 2026-12-09 |
+| 4 | Overall ratio | N | 60/20/20; 70/15/15; 80/10/10 | 70/15/15 | All adequate. 70/15/15 balances training size against 47 secondary groups per held-out partition (80/10/10: 31) | `ratio_comparison.csv` | Approved 2026-12-09 |
+| 5 | Group allocation objective (70/15/15) | N | target-only; joint target+group | joint | Original allocation: 31 held-out groups per partition | §4 | Approved 2026-12-09 |
+| 6 | Evidence-group objective 60/15/25 | N | proportional; 60/15/25 | 60/15/25 | Planning objective only; not a class allocation | `objective_deviations.csv` | Approved 2026-12-09 |
+| 7 | Tolerances and weights | N | — | §4 table | Engineering choices declared before generation; not statistical thresholds | config | Approved 2026-12-09 |
+| 8 | Material exposure | N | pin to train; exclude from evaluation; ignore | pin to train | Keeps held-out evaluation independent of methodology development | register | Approved 2026-12-09 |
+| 9 | Structural exposure | N | material; non-material | non-material | No security judgement derived | register | Approved 2026-12-09 |
+| 10 | Dominant component | N | train; validation; test; exclude | train + group-weighted reporting + sensitivity | ~44% of a held-out partition otherwise | `dominant_placement_sensitivity.csv` | Approved 2026-12-09 |
+| 11 | Identity normalization | N | accepted; normalized | accepted | Identical components; no silent semantics change | `grouping_comparison.csv` | Approved 2026-12-09 |
+| 12 | G3 sensitivity method | N | separate candidate; consistent subset; both | both, pre-registered | Independence preserved; neither reused unchanged | `g3_sensitivity.csv` | Approved 2026-12-09: namespace-consistent subset is the primary G3 sensitivity; a separate G3+ experiment is optional |
+| 13 | Duplicate representatives | I+N | representatives only; all members inherit | all members inherit group partition | Duplicates never cross partitions | validator | Approved 2026-12-09 |
+| 14 | Constructed-sample inheritance and template rules | N/E | §7 | §7 | Template grouping is later-phase work | — | Approved 2026-12-09 (P/E elements pending empirical determination) |
+| 15 | Model-feature exclusions | N | §8 | §8 | Prevents label and evidence leakage | — | Approved 2026-12-09 |
+| 16 | Insufficient-malicious fallback | N/E | §9 | §9 | Depends on labeled counts | — | Approved 2026-12-09 (P/E elements pending empirical determination) |
+| 17 | Pilot drawn from training groups only | N/P | train only; any | train only | Exposure control | — | Approved 2026-12-09 (P/E elements pending empirical determination) |
+| 18 | Freeze and exceptional repartitioning | N | §9 | new version + review; no result-driven repartitioning | Prevents post-hoc tuning | — | Approved 2026-12-09 |
+| 19 | Evaluation reporting | N | target-weighted only; + group-weighted + size-band strata | target- and group-weighted, size-band stratified (§4.1) | Held-out size composition differs from the population | review R6, REV-0303-013 | Approved 2026-12-09 |
+| 20 | Prevalence-aware evaluation | N | raw precision/PR-AUC; prevalence-aware (§4.1) | prevalence-aware | Test is evidence-enriched | REV-0303-012 | Approved 2026-12-09 (P/E elements pending empirical determination) |
+| 21 | After-state block treatment | N | allocation objective; describe-only stratum | describe-only | Persistent evidence; adding it would require a new candidate | §4 | Approved 2026-12-09 |
+| 22 | Allocation determinism | N | seeded search; deterministic seed-free | seed-free | Reproducible without seed search; `random_seed: null` enforced | manifest | Approved 2026-12-09 |
 
 ## 11. Required release gate
 
@@ -292,3 +344,34 @@ A candidate can be frozen only after all of the following:
 - zero-tolerance hard checks pass on the final artifacts.
 
 The v0.2 candidate is not available as a final evaluation split.
+
+## 12. Freeze procedure (to run only after the release gate is met)
+
+The freeze preserves the verified assignment; it does not regenerate a new
+allocation. Do not edit `configs/data/histor_partitioning.yaml` (its
+`partition_version` value is written into every assignment row, so relabeling
+it would change the verified hash). The frozen status is recorded in a separate
+freeze record.
+
+1. Confirm the gate: 03.01 and 03.02 owner-accepted, decisions #2–#22 approved
+   in writing, and the tracker updated.
+2. Start from a clean committed tree on `main`: `git status --porcelain` is
+   empty. Record `git rev-parse HEAD`.
+3. Confirm `git diff 3302900 HEAD -- src pipelines configs` is empty
+   (or that any difference is reviewed and hash-neutral).
+4. Regenerate into a new directory:
+   `uv run python pipelines/histor_data_partitioning.py --config configs/data/histor_partitioning.yaml --output-dir data/interim/histor/partitioning/frozen-v1.0-<date>`.
+5. Require `partition_assignments.parquet` SHA-256 =
+   `16772f55fcf11ec2a11b94b4ea265fbf541d755a1aaa46a3648cf29624d547f9`, the 13
+   output hashes equal to candidate `provisional-v0.2-20261208-a`, the manifest
+   `working_tree_status` empty, and `manifest.json.sha256` valid. Any mismatch
+   stops the freeze.
+6. Rerun the mandatory hard checks: every `leakage_audit.json` hard check is 0;
+   the independent utility
+   `notebooks/histor/histor_data_partitioning_independent_validation.py`
+   passes; `uv run pytest -q`, `HISTOR_GOLDEN=1 uv run pytest -q tests/integration`
+   and `uv run ruff check .` pass.
+7. Write `docs/research/histor_data_partitioning_freeze_record.md` with the
+   commit, command, all hashes, check results, the approved decision list and
+   the owner's approval reference; set the artifact state to `FROZEN_V1_0`.
+   Commit the record. Thereafter §9 governs any change.
