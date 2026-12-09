@@ -71,3 +71,7 @@ Not rerun: the partitioning pipeline and the golden integration tests. Both are 
 - Over 99% of targets lack classifier evidence; block evidence reflects one incident.
 - Identities are declared, not verified; one same-product pair is disclosed but not linked.
 - The 03.02 v0.3 corrections and this re-review share a model family across sessions. Independence is procedural, not personal.
+
+## 8. Outcome (2026-12-09)
+
+The owner accepted 03.01 and 03.02 and approved decisions 03.02 #1–#17 and 03.03 #2–#22 ([acceptance record](../../docs/research/phase03_activities_0301_0303_acceptance_record.md)). The §12 freeze passed every mandatory check, the assignment hash is unchanged, and 03.03 is accepted and frozen ([freeze record](../../docs/research/histor_data_partitioning_freeze_record.md)).

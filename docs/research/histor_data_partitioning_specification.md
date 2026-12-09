@@ -1,6 +1,6 @@
 # Activity 03.03 — Provisional HISTOR Data Partitioning Specification
 
-**Artifact state:** `PROVISIONAL_CANDIDATE_NOT_FROZEN` (v0.2, 2026-12-08).
+**Artifact state:** `FROZEN_V1_0` (2026-12-09; [freeze record](histor_data_partitioning_freeze_record.md)). Generated as candidate v0.2 on 2026-12-08.
 **Version history:** v0.1 (`a55bc45`) → independent review REQUIRES_CORRECTIONS
 → v0.2 consolidated corrections (REV-0303-001 to REV-0303-010) → independent
 re-review APPROVED_WITH_NON_BLOCKING_LIMITATIONS (`d55f878`) → v0.2.1
@@ -343,7 +343,7 @@ A candidate can be frozen only after all of the following:
 - a fresh independent re-review is complete;
 - zero-tolerance hard checks pass on the final artifacts.
 
-The v0.2 candidate is not available as a final evaluation split.
+The v0.2 candidate was frozen as v1.0 on 2026-12-09 after every gate item was met ([freeze record](histor_data_partitioning_freeze_record.md)).
 
 ## 12. Freeze procedure (to run only after the release gate is met)
 

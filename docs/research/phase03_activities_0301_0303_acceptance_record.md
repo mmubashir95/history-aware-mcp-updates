@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 03.01 Labeling Feasibility Analysis | `e2822ef` (runs r8/r9) + documentation corrections RR-001 to 003 | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | **Accepted** 2026-12-09 |
 | 03.02 Labeling Methodology and Codebook | v0.3 (`c1cda6f`) + documentation corrections | APPROVED_WITH_NON_BLOCKING_LIMITATIONS (§26) | **Accepted** 2026-12-09 |
-| 03.03 Data Partitioning and Leakage Prevention | Candidate `provisional-v0.2-20261208-a`, spec v0.2.1 | APPROVED_WITH_NON_BLOCKING_LIMITATIONS (R16, R17) | Accepted **conditional on** every mandatory check of the spec §12 freeze passing; the result is recorded in [the freeze record](histor_data_partitioning_freeze_record.md) |
+| 03.03 Data Partitioning and Leakage Prevention | Candidate `provisional-v0.2-20261208-a`, spec v0.2.1 | APPROVED_WITH_NON_BLOCKING_LIMITATIONS (R16, R17) | **Accepted** 2026-12-09. All mandatory §12 freeze checks passed, and the partitions are frozen as v1.0 ([freeze record](histor_data_partitioning_freeze_record.md)) |
 
 ## 2. Approved researcher decisions
 
