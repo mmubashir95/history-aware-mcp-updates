@@ -552,6 +552,7 @@ After these changes, request a narrow re-review of the exact diff.
 | Date | Revision | Verdict | Notes |
 |---|---|---|---|
 | 2026-12-07 | `f93e4b5` | REQUIRES_CORRECTIONS | REV-0302-001 to 005 (P1) and 006 (P2) blocking; 007 to 013 non-blocking |
+| 2026-12-09 | `4b6bec8` (v0.2) | REQUIRES_CORRECTIONS | 11 closed, 1 partially closed (REV-0302-004), 1 closed with a consistency defect; RR-0302-001 (P2) blocking; see §25 |
 
 ## Appendix — Independent checks executed
 
@@ -567,3 +568,115 @@ After these changes, request a narrow re-review of the exact diff.
 | Population counts | grep of 03.01 findings | Consistent |
 | Tests / lint | Not run | No code changed; not required |
 | Not done | — | No labels, scans, LLM calls, pilot selection or partitions (out of scope) |
+
+## 25. Focused re-review of v0.2 — 2026-12-09
+
+**Scope.** Closure of REV-0302-001 to 013, and compatibility with the independently approved Activity 03.03 v0.2 candidate (`3302900`, approval recorded in `d55f878`). This does not repeat the full audit or expand the catalog.
+**Reviewed diff:** `git show 4b6bec8` (`e2822ef..4b6bec8`): methodology v0.2 (455 lines), catalog v0.2 (223 lines), correction report, `codebook_v0.md` pointer. Documentation only. No later commit touches these files (HEAD `d55f878`).
+**Correction report:** [histor_labeling_methodology_codebook_v0_1.md](../implementation/histor_labeling_methodology_codebook_v0_1.md) §§1–9.
+
+### 25.1 Verdict
+
+**REQUIRES_CORRECTIONS** (CLAUDE.md: *CHANGES REQUIRED*). **Activity 03.02 is not yet ready for researcher acceptance.**
+
+v0.2 is a substantial, good-faith rewrite. The four central v0.1 defects are fixed:
+- the template catalog;
+- unconditional labels on hard cases;
+- routing that let a failure suppress high-risk evidence;
+- the missing context policy.
+
+Label semantics, conditional cases, evidence routing, weak-L eligibility, the statistical plan and the feature-leakage rules are now sound.
+
+Two defects remain. Both are text corrections, with no redesign:
+
+1. **REV-0302-004 is only partly closed.** The workload table leaves out the largest mandatory tier, the validation/test reference labels, and the size of that set is never defined (§25.4, RR evidence).
+2. **RR-0302-001 (P2).** The pilot is placed in "development groups", but 03.03 v0.2 requires training groups only.
+
+After these, plus the P3 cleanups, a short re-review of the exact diff should be enough.
+
+### 25.2 Finding closure matrix
+
+| ID | Original acceptance criterion | v0.2 evidence | Independent check | Status |
+|---|---|---|---|---|
+| REV-0302-001 (P1) | No Pair/Evidence/Counter string shared by more than 2 rows; spot review of every row | 113 active cases A–K rewritten; 4 W contrasts; I9 kept as an alias | Rerun parser: before/after pairs 113 distinct (max 1); Evidence max 2; Counter max 1; Rationale max 2; Change = Scenario 0/113. Examples are paraphrased and non-executable | **Closed** |
+| REV-0302-002 (P1) | Each listed case shows L/M/U(/I) branches consistent with §§3–5; B7/I9 merged; vulnerability attribute | B10, C10, D3, D9, E7, F9, G10, H3, H6, H10, I4, I5, I10, J8, J10 conditional; B7 absorbs I9; R-VULN + `vulnerability_attribute` | Read all 15 plus B7, K13, K14. Branches agree with R-PERS, R-REM, R-VULN, R-SCH, R-AUTH, R-U2, R-TRUNC. The persistent-harm cases (H3, H6, K14) record `existing_concern` and judge the change | **Closed** (attribute-name drift: RR-0302-003) |
+| REV-0302-003 (P1) | All 15 §12 combinations map to one defined action | §6.2 independent dimensions (priority, obligation, retry, weak-L, label status); 1-retry bound; after-state block routed to priority; one weak-L exclusion list | Traced the 24 rows against §6.2: the earlier ✗ rows (9, 10, missing coverage) are now correct; a failure never lowers priority; no obligated or failed record is weak-eligible; standard strata are excluded from weak-L (consistent with §6.4) | **Closed** (`not_run` handling: RR-0302-004) |
+| REV-0302-004 (P1) | Mandatory vs sampled distinguished; overlap-aware workload in person-hours; single-reviewer statistics corrected | Tiered §8; 3 scenarios; intra-rater correction; capacity explicitly not asserted | Arithmetic correct (e.g. 373 × 5 min = 31.1 h; adjudication and audit rows reproduce). **But** tier (a), "every record used as a natural validation/test reference label", is mandatory and missing from all three scenarios, and its size is undefined. Under 03.03 v0.2 the held-out partitions hold 1,563 + 1,563 = 3,126 targets: 104 / 260 / 521 h single or 208 / 521 / 1,042 h dual at 2 / 5 / 10 min. That is larger than the "High" scenario. This is the same infeasibility the finding was raised for | **Partially closed: open (P1)** |
+| REV-0302-005 (P1) | Policy text present; H10, G-cases and H9 reference it | §7 option B recommended against A; prohibited post-target context; `context_consulted` recorded; label k-independent | H9, H10, K13 cite R-CTX; 8/10 G cases cite R-XT/R-CTX (G7 and G8 need no cross-tool context) | **Closed** (internal timestamp contradiction: RR-0302-005) |
+| REV-0302-006 (P2) | Each M-01 to M-13 mapped | K1–K13 one-to-one; K14 for `modified_no_established_escalation`; W1–W4 | All 14 read; branches are conditional and agree with R-SCH and S3 defaults | **Closed** |
+| REV-0302-007 (P2) | Mapping fixed; citations added | MCP09 shadowing corrected; rug pull moved off MCP04; hidden-Unicode reclassified as a project decision; MCPTox, MCPSecBench, MSB, ATLAS, Greshake, Invariant Labs, Krippendorff, Snorkel and Confident Learning added; verification gaps declared (S9, S10, S13, S14) | Document-level check only; sources not re-fetched in this re-review | **Closed** (declared gaps are acceptable) |
+| REV-0302-008 (P2) | Minimal typed field list | §12: types, enums, required, consistency, null policy; all §17 fields present | Checked against the §17 missing-field list: 7/7 present | **Closed** |
+| REV-0302-009 (P2) | 15 items with alternatives | §15: 15 rows, type, alternatives, consequences, owner/pilot flags | 15/15 present, including 5, 8, 14, 15 | **Closed** (#12 lacks reference-set-size alternatives, handled under REV-0302-004) |
+| REV-0302-010 (P2) | Random unflagged stratum, limited-recall rule, U in agreement, clusters, freeze, leakage gaps | §10 stratum (vi), <≈10 M rule, U-as-category + sensitivity, HT weights / cluster-robust intervals, v1.0 freeze before held-out labeling; §14 exclusions | All present and statistically appropriate | **Closed** (pilot partition wording: RR-0302-001) |
+| REV-0302-011 (P3) | Intra-rater labelled as such | §8, §12 `intra_repeat` | Present | **Closed** |
+| REV-0302-012 (P3) | Lifecycle defined; validation restated | §13: `unresolved` → U(contradictory); failure ≠ label; `unlabeled` ≠ U | Consistent with §6.2 and §12 | **Closed** |
+| REV-0302-013 (P3) | OWASP status and spec version reconciled | §2 notes the beta/sidebar inconsistency; 2025-06-18 field baseline justified | Present | **Closed** |
+
+### 25.3 Activity 03.03 v0.2 compatibility
+
+| Aspect | 03.02 v0.2 | 03.03 v0.2 | Result |
+|---|---|---|---|
+| Pilot population | "development groups only" (§10, §14) | Decision 17: **training groups only**; individual inspection that shapes rules is *material exposure*, and the whole component is pinned to training (§3) | **Inconsistent: RR-0302-001** |
+| Weak-L scope | Candidate requires "training group" | Training-only use | Compatible |
+| Protected groups | server, cluster, history, repository/package identity, template, natural/constructed pair | G2/G2+ (history edge), template rules §7 | Compatible; 03.02 should name G2+ once it is approved |
+| Feature exclusions | §14 list | §8 list (adds partition metadata, post-target information) | Compatible; the union applies |
+| Annotation context vs model input | §7, separate | §8 refers to 03.02 §7 as separate | Compatible |
+| Held-out labeling | Mandatory reference verification; freeze v1.0 before held-out labeling | 1,563 / 1,563 held-out targets; release gate requires 03.02 acceptance | Compatible in order; the **size** is unaddressed (REV-0302-004) |
+| Constructed samples | `origin`, never weak-L, separate audit | §7 provenance and template rules | Compatible |
+| Exposure register | Not mentioned | Lists 03.02 codebook exposure (EXP-0003 via R-HID1/F1) | Gap: pilot-inspected records must be added to the register (part of RR-0302-001) |
+
+### 25.4 Findings from this re-review
+
+**Blocking**
+
+**REV-0302-004 (residual) — P1 — Open — Evaluation reference set missing from the workload and undefined.**
+- *Artifact:* methodology §8, tier (a), and the workload tables; §15 #12.
+- *Observed:* the three scenarios (373 / 932 / 1,632 items) count only priority and sampled strata. Mandatory verification of validation/test reference labels is never sized, and it is not stated whether every held-out target is labeled or a pre-registered sample.
+- *Expected:* a defined evaluation reference set and its overlap-aware workload.
+- *Evidence:* 03.03 v0.2 held-out targets are 1,563 + 1,563 (corrections report line 34). Labeling all of them at the methodology's own rates costs 208–1,042 dual-review hours.
+- *Impact:* the owner would accept a feasibility picture that omits most of the mandatory effort. The size of the evaluation set also decides which metrics can be estimated.
+- *Minimum correction:* state the evaluation reference design as an owner decision with alternatives. For example: (a) all held-out targets; (b) a pre-registered group-stratified sample of each held-out partition with inclusion probabilities, enriched with all priority records and analyzed with HT weights; (c) test only, with validation sampled. Add that tier to the workload tables. The **exact sample size** can legitimately wait for pilot timings; the **design and its inclusion in the workload** cannot.
+
+**RR-0302-001 — P2 — Open — Pilot partition contradicts 03.03 v0.2.**
+- *Artifact:* methodology §10 ("only on development groups") and §14.
+- *Observed:* "development" can be read to include validation. 03.03 decision 17 and its material-exposure rule require training groups only, because pilot inspection shapes the codebook.
+- *Impact:* calibrating the codebook on validation records would contaminate validation-only tuning. The 03.03 validator check for the pilot pool is still `NOT_YET_CHECKABLE`, so nothing enforces this yet.
+- *Correction:* "training-partition groups only (03.03 decision 17)", plus a rule that pilot-inspected records are entered in the exposure register.
+
+**Non-blocking (fix in the same pass)**
+
+| ID | Sev | Problem | Correction |
+|---|---|---|---|
+| RR-0302-002 | P3 | §8 gives after-state block as "73–332 … exact intersection not computed". It was computed: **76** (8 introduced + 68 persistent; r8 `target_screening_evidence.parquet`; 03.01 review §4). The low scenario's 73 is therefore 3 short | Use 76; recompute Low/Medium priority counts |
+| RR-0302-003 | P3 | Catalog attribute names are not in the §12 schema: `defect_attribute` (G10; the schema has `vulnerability_attribute = stale_reference`), `path_traversal_possible` (I4; the enum is `path_traversal`), `transition_note` (K13; no field) | Align the names, or add `transition_note` to §12 |
+| RR-0302-004 | P3 | The retry rule covers failed/invalid/truncated, but row 17 (`missing` / `not_run`) shows `retry_pending` | Define `not_run`: run once, or treat as failed |
+| RR-0302-005 | P2 | §7 allows same-server definitions "from the target's after-snapshot or earlier", but the §12 `context_consulted` consistency rule requires every `observed_at` ≤ target **before**-time. That would reject the G-case context the policy permits | Earlier versions of the same tool ≤ before-time; same-server snapshot ≤ after-time; never later |
+| RR-0302-006 | P3 | The dependency header says 03.01 has "not been re-reviewed". It was re-reviewed on 2026-12-09 (APPROVED_WITH_NON_BLOCKING_LIMITATIONS, uncommitted) and still lacks owner acceptance | Update when 03.01 is accepted |
+
+### 25.5 Matters for the pilot, not blockers
+
+These are calibration questions that Activity 03.06 should settle empirically. They do not hold up acceptance:
+- **C10 and K4** treat "consent default true / optional" as M, while E7 and R-SCH default to U for unexplained schema contradictions. The boundary between safeguard removal with a misleading claim (M) and weakening alone (U or vulnerability) should be calibrated on pilot disagreement.
+- The escalation triggers for context (§7) and the resulting U rate.
+- Review minutes, reviewer capacity, LLM reliability, shared-error rate, weak-L thresholds, audit size and stopping rules (already marked P in §15).
+- How often K1 serialization-only and K2 metadata-only changes survive R1, and whether they deserve a fast path.
+
+### 25.6 Independent checks executed
+
+| Check | Method | Result |
+|---|---|---|
+| Diff scope | `git show --stat 4b6bec8`; `git log 4b6bec8..HEAD` on these files | 4 docs files; no later change |
+| Catalog repetition / IDs | Scratchpad parser (outside the repository) | 118 rows, all IDs unique; criterion met (§25.2) |
+| Conditional cases | Manual read of the 15 REV-0302-002 cases, B7, K1–K14, W1–W4 | Consistent with §§3–5, except attribute names |
+| Routing | Hand trace of §6.3 against §6.2 | All 24 rows consistent; invariants hold |
+| Workload arithmetic | Recomputed all 15 cells | Correct; scope incomplete (REV-0302-004) |
+| 03.01 populations | r8 evidence parquet | 7,183 no finding either side ✓; 3,235 any ✓; after-state block 76 (not 73–332) |
+| 03.03 compatibility | Read 03.03 v0.2 specification §§2, 3, 7, 8, 10, 11 and the corrections report | §25.3 |
+| Literature | Not re-fetched | Relied on the original §6 verification plus the declared gaps |
+| Not done | — | No labels, LLM calls, pilot selection or partitions |
+
+### Re-review log (v0.2)
+
+| Date | Revision | Verdict | Notes |
+|---|---|---|---|
+| 2026-12-09 | `4b6bec8` | REQUIRES_CORRECTIONS | REV-0302-004 partially closed (P1); RR-0302-001 (P2) blocking; RR-0302-002 to 006 non-blocking; narrow re-review after the text corrections |

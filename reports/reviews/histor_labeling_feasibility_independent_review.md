@@ -361,3 +361,89 @@ are the REV-001 and REV-002 tests.
 | Date | Revision | Verdict | Notes |
 | --- | --- | --- | --- |
 | 2026-12-07 | `64b8d1d` (r6/r7, validator 20261204) | REQUIRES_CORRECTIONS | REV-001 (P2), REV-002 (P1) blocking; REV-003–005 P3 |
+| 2026-12-09 | `e2822ef` (r8/r9); HEAD `d55f878` | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | REV-001–005 closed; RR-001–003 P3 non-blocking; see §18 |
+
+## 18. Focused re-review — 2026-12-09
+
+**Scope.** Only the closure of REV-001 to REV-005, plus regressions caused by
+the correction. This is not a repeat of the full audit (§1–16).
+**Reviewed diff:** `git show e2822ef` (`ec02daa..e2822ef`: module, tests,
+validator docstring/comments, specification, findings report §1/Tasks B–H/§9,
+research progress). No later commit touches these files (HEAD `d55f878`).
+**Runs:** `r8-20261207` (corrected), `r9-determinism-20261207`, and the
+implementer's `r8-correction-verification-20261207/`.
+**Implementation report:** [findings §9](../implementation/histor_labeling_feasibility_findings.md).
+
+### 18.1 Verdict
+
+**APPROVED_WITH_NON_BLOCKING_LIMITATIONS** (CLAUDE.md: *APPROVED*).
+
+All five findings are closed against their original acceptance criteria.
+The corrected statistics match my own recomputation per target, r8 and r9
+are byte-identical, provenance is consistent, and the accepted Phase 02
+artifacts and r4–r7 are untouched. Three new **P3** text defects remain
+(RR-001 to RR-003). None changes a number, an output, or a decision. They
+can be fixed in a documentation-only follow-up without a rerun or another
+review gate. **Activity 03.01 is ready for researcher acceptance.** Owner
+acceptance is still required. `research_progress.md` correctly stays at
+`VERIFICATION_INCOMPLETE` until then.
+
+### 18.2 Finding closure matrix
+
+| ID | Original acceptance criterion | Correction verified | Regression test (mutation-checked) | r8 real-data evidence | Status |
+| --- | --- | --- | --- | --- | --- |
+| REV-001 (P2) | One WARDEN `finding` definition across spec, code, report and outputs; modified ⊂ persistent stated; 238/213/20/471 reported; optional sensitivity scope; test that a modified-only row is `no_finding` in the primary scope | `WARDEN_SCOPE_FIELDS` primary = `warden_new` only; docstrings, spec §definitions, findings Tasks B/D and validator comment all say "newly introduced only"; `warden_finding_definition` column in `screening_overlap.csv`; new `introduced_or_modified_sensitivity` scope | `test_modified_only_warden_target_is_not_a_primary_finding` passes; **fails** when the primary scope is mutated to include `warden_modified` | Primary 258/3/10,157 unchanged; sensitivity 471/3/9,944; metrics 238/213/20/471. All equal to my per-target recount | **Closed** |
+| REV-002 (P1) | Remainder renamed and described accurately, with residual-evidence breakdown; rerun r8 + determinism repeat (preferred); test that a persistent after-state finding outside the queue appears in the residual breakdown | Scenario renamed `outside_candidate_queue` (same predicate, extracted to `_outside_candidate_queue`); new `outside_queue_residual_evidence.csv`; module asserts queue ∩ complement = ∅ and that the 3-way WARDEN partition reconciles; summary reconciliation 267 + 10,151 + 0 = 10,418; "not clean / not evidence-free / no weak-legitimate population" in spec, §1 item 8 and Task H | `test_persistent_warden_finding_outside_queue_is_residual_evidence` passes; **fails** when the after-state category is removed from the partition; end-to-end test pins the rename and reconciliation | Residual 2,634 / 343 / 7,174 (partition = 10,151); block 65; modified 213; removed 398; classifier-insufficient 10,148; comparable 3; hidden-persistent 19. All equal to my per-target recount | **Closed** (residual wording: RR-001, P3) |
+| REV-003 (P3) | Validator scope stated accurately | Cross-check row: "Components (258, 3, 9) and Q261 identical; the validator did not compute Q267 or the 10,151 complement"; validator docstring scope note | n/a (text) | — | **Closed** |
+| REV-004 (P3) | Commit, shard and usage-path text corrected | `64b8d1d` documented; r6 `f171fe2` pre-commit state explained; "48 rescan data shards (144 files)"; usage path `notebooks/histor/…` | n/a (text) | — | **Closed** (same class recurs for r8: RR-003) |
+| REV-005 (P3) | Language and classifier-coverage explanations marked as interpretations | "French plausible, not verified" (metadata `unknown`, not evidence of legitimacy); classifier-coverage reason "not established… untested hypothesis"; concentration denominators stated | n/a (text) | — | **Closed** |
+
+### 18.3 Independent verification
+
+| Check | Method | Result |
+| --- | --- | --- |
+| Diff scope | `git show --stat e2822ef`; `git log e2822ef..HEAD` on 03.01 files | 6 files; no later 03.01 change; working tree clean |
+| Code provenance | SHA-256 of module at `e2822ef` and HEAD vs r8/r9 `code_sha256` | All `c39fbd80…e05ec886`: r8 was produced by the committed code |
+| Determinism | `cmp` r8 vs r9 for every output; manifest diff excluding run-specific keys | 12/12 byte-identical; manifests otherwise equal |
+| Output integrity | Recompute every `outputs_sha256` for r4, r5, r6, r7, r8, r9 | 10/10/11/11/12/12, 0 mismatches. Historical runs preserved |
+| Input integrity | Recompute the 7 r8 input hashes | 7/7 equal (same as r6 and Phase 02) |
+| Phase 02 preservation | Recompute outputs in all 4 `r1-review-fixes-20261127` manifests | 13/13 each, 0 mismatches |
+| Per-target statistics | My original `reviewer_targets.parquet` (built from raw records, §11) joined to r8 `target_screening_evidence.parquet` | 7 WARDEN fields × 10,418 targets: **0 mismatches**; outside-queue 10,151; residual 2,634/343/7,174, 65/213/398; sensitivity 471/3/9,944; 238/213/20 |
+| r6 → r8 change | `cmp` per output | Unchanged: classifier coverage, grouping, hidden characters, identity concentration, source identities, target mapping (**6**). Changed: evidence parquet, overlap, WARDEN analysis, workload, summary, manifest. The implementer's 45-check script (PASS) confirms the changes are additive or renames |
+| Activity 03.01 tests | `uv run --no-sync pytest -q tests/unit/test_histor_labeling_feasibility.py` | 24 passed |
+| Default suite | `uv run --no-sync pytest -q -rs` | 184 passed, 6 skipped (all `HISTOR_GOLDEN`). Count is higher than §9's 131 because 03.02/03.03 tests were added later |
+| Opt-in real data | `HISTOR_GOLDEN=1 HISTOR_AUDIT_OUT=data/interim/histor/audit-reproduction uv run --no-sync pytest -q -rs` | 190 passed |
+| Lint / format | `ruff check .`; `ruff format --check .` | All checks passed; 136 files formatted |
+| Regression-test strength | Temporary monkeypatch mutations (scratch only, outside the repository) restoring each defect | Each new test fails on its mutation and passes otherwise |
+
+### 18.4 New findings (all P3, non-blocking)
+
+**RR-001 — P3 — Open — Residual "clean" wording for the 3 comparable targets.**
+- *Artifact:* findings report, Task D r4-vs-r6 table ("3 comparable clean") and §7 IMPL-01 row ("3 comparable-clean").
+- *Observed:* r8 evidence rows show that **2 of these 3 targets carry persistent after-state WARDEN findings** (1 and 2 findings). "Clean" contradicts the specification ("never evidence that the tool has no security finding") and the REV-002 claim that every "clean" statement was corrected.
+- *Expected:* "3 comparable without a newly introduced finding" (or "both covered, no new finding").
+- *Impact:* low. Two historical comparison cells; no output, count or queue is affected.
+- *Correction:* text only. No test or rerun required.
+
+**RR-002 — P3 — Open — r6→r8 identity count misstated.**
+- *Artifact:* findings report §9, "7 of 11 r6 outputs are byte-identical".
+- *Observed:* the list names 6 files. `cmp` confirms exactly 6 of the 11 r6 files (10 outputs + manifest) are identical.
+- *Correction:* "6 of 11".
+
+**RR-003 — P3 — Open — §9 provenance describes the correction as uncommitted.**
+- *Artifact:* findings report §9, "Base revision: `ec02daa` (working-tree changes, uncommitted)"; the r8/r9 manifests record `ec02daa` plus 4 modified files.
+- *Observed:* the correction is committed as `e2822ef`. The committed module hash equals the r8 `code_sha256`, so provenance is consistent; only the text is stale. This is the same pattern as REV-004.
+- *Correction:* add "committed as `e2822ef`; module hash equals the r8/r9 manifest". Do not rewrite the manifests.
+
+### 18.5 Residual risks and limitations
+
+- The scientific limitations of §13 are unchanged (unknown prevalence, more than 99% classifier unavailability, one candidate incident behind the 8 block targets, concentration in the secondary cohort).
+- The `introduced_or_modified` scope and the residual strata are inputs for Activity 03.02 decisions (§15). They are not approved review scopes.
+- The opt-in suite used `data/interim/histor/audit-reproduction`, as in the implementer's run, not the external `stage2_histor_audit/out` used in §11.
+- The validator was not rerun. Its change is limited to a docstring and comments; I checked this in the diff.
+
+### Re-review log (focused)
+
+| Date | Revision | Verdict | Notes |
+| --- | --- | --- | --- |
+| 2026-12-09 | `e2822ef` (r8/r9) | APPROVED_WITH_NON_BLOCKING_LIMITATIONS | REV-001–005 closed; RR-001–003 P3 open, text only; ready for researcher acceptance |
