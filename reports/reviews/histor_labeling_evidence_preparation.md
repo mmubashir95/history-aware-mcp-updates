@@ -93,3 +93,47 @@ The activity is **not ready for researcher acceptance** until REV-001 is fixed, 
 | Date | Revision | Verdict |
 |---|---|---|
 | 2026-12-09 | `d7915fe` | CHANGES REQUIRED (REV-001) |
+| 2026-12-09 | `0222e86` (r2) | APPROVED (focused re-review; REV-001 to REV-005 resolved) |
+
+## Focused re-review at `0222e86` (r2)
+
+**Scope:** the correction diff `d7915fe..0222e86` and the r2 artifacts `data/interim/histor/labeling_evidence/r2-20261209/` and `-repeat/`. The comprehensive original audit was not repeated.
+
+### Final verdict: APPROVED
+
+All five findings are resolved. No blocking defect remains. Activity 03.04 is ready for researcher acceptance.
+
+### Finding disposition
+
+| ID | Status | Evidence |
+|---|---|---|
+| REV-001 | **Resolved** | `_route` now routes every `hidden_change != none` to standard, and unknown values are rejected at input. In an r1→r2 record diff, exactly 19 targets change, all `persistent_unchanged`, all train, all `none → standard` with `review_obligation = sampled_population`. Only the route, reason and obligation fields change. No other record or field changes. Regression tests cover each unresolved state and an unknown value. |
+| REV-002 | **Resolved** | Fixture-based pipeline tests cover the happy path, determinism, the written no-label invariants, and the rejection of r8 hash mismatch, assignment-hash mismatch, identity-set mismatch, unverified mapping, invalid partition and unknown hidden state. The SHA gate is injectable; the default remains the frozen v1.0 value. |
+| REV-003 | **Resolved** | The manifest records the command, git revision, working-tree status, code SHA-256, Python and dependency versions, and input paths. |
+| REV-004 | **Resolved** | The 12 requested fields are carried verbatim (0 mismatches against inputs), and the join rule is stated in the manifest and specification. |
+| REV-005 | **Resolved** | `warden_state` is a required column; `validation.json` is computed from the output; positive `classifier_after_findings` routes standard (no r8 record is affected). |
+
+### Independent verification (executed at `0222e86`)
+
+| Check | Result |
+|---|---|
+| Final routing (r2) | priority 76, standard 3,187, none 7,155; train 52/2,151/5,089, validation 21/428/1,114, test 3/608/952 |
+| r1 → r2 record diff | 19 route changes, all `persistent_unchanged` `none → standard`, all train; 0 other changes on shared fields; 12 new carried columns; none dropped |
+| Reconciliation against r8 evidence, r8 mapping and frozen assignments | Identity sets equal (10,418); output sorted; 0 field mismatches on every carried field |
+| Frozen assignments | SHA-256 `16772f55…d547f9` and freeze manifest `864e55fe…5c58` unchanged; per-target partitions identical; 7,292/1,563/1,563 |
+| Materially exposed targets | 79, all in train (input and output) |
+| Labels and assessments | All 10,418 are `(None, None, False, unlabeled, not_run, not_run)` |
+| Manifest hashes (13 inputs, 4 outputs) recomputed | 0 mismatches |
+| Manifest code SHA-256 vs committed `0222e86` sources | Match (r2 ran on the uncommitted form of exactly this code) |
+| Fresh re-run into scratchpad vs `r2` and `r2-repeat` | All 4 data artifacts byte-identical across the three runs |
+| `uv run pytest tests/unit/test_histor_labeling_evidence.py -q` | 26 passed |
+| `uv run pytest -q` | 210 passed, 6 skipped (golden-gated; not passes) |
+| `uv run ruff check .` | Passed |
+| `uv run ruff format --check .` | The same single pre-existing Markdown hit; nothing new |
+
+### Non-blocking limitations (disclosed, not defects)
+
+- The r2 manifest's `git_revision` is `d7915fe` with a dirty tree, because r2 ran before the corrections were committed. The recorded code SHA-256 values identify the committed `0222e86` sources exactly.
+- The residual risks above stand: classifier evidence is nearly absent (3 comparable pairs), and routing is a non-semantic occurrence signal.
+
+The r2 dataset is suitable to be established as the canonical Activity 03.04 evidence dataset. Researcher acceptance was recorded on 2026-12-09 in the [acceptance record](../../docs/research/phase03_activity_0304_acceptance_record.md).

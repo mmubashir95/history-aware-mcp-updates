@@ -1,6 +1,6 @@
 # Activity 03.04 — WARDEN and HISTOR Classifier Evidence Preparation
 
-**Status:** Implemented and execution-verified. r2 corrects independent-review findings REV-001 to REV-005. Pending focused re-review of the corrections and owner acceptance. Activity 03.04 is not accepted.
+**Status:** Implemented and execution-verified. r2 corrects independent-review findings REV-001 to REV-005. Focused re-review APPROVED at `0222e86`; researcher accepted 2026-12-09. r2 (`data/interim/histor/labeling_evidence/r2-20261209/`) is the accepted canonical evidence dataset.
 
 ## Scope and change set
 
@@ -88,4 +88,4 @@ The original r1 report stated 189 passed tests. The independent review observed 
 - Only 3 HISTOR classifier pairs are comparable. This is an inherited dataset limitation.
 - Routing is preliminary and non-semantic. `none` is not a legitimacy judgment.
 - The r1 artifacts are preserved but superseded by r2.
-- Next step: focused re-review of REV-001 and the r2 results, then owner acceptance.
+- Activity 03.04 accepted 2026-12-09 ([acceptance record](../../docs/research/phase03_activity_0304_acceptance_record.md)). Activity 03.05 has not started.

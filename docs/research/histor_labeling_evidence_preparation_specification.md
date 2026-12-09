@@ -1,6 +1,6 @@
 # Activity 03.04 — WARDEN and HISTOR Classifier Evidence Preparation
 
-**Status:** Implemented and executed (r2, after correction of independent review findings REV-001 to REV-005). Pending focused re-review of the corrections and researcher acceptance.
+**Status:** Implemented and executed (r2, after correction of independent review findings REV-001 to REV-005). Independent re-review APPROVED at `0222e86`; researcher accepted 2026-12-09 ([acceptance record](phase03_activity_0304_acceptance_record.md)). Canonical evidence dataset: `data/interim/histor/labeling_evidence/r2-20261209/`.
 
 This activity consumes only accepted Activity 03.01 r8 target evidence and
 the frozen Activity 03.03 v1.0 assignments. It produces one target-level
