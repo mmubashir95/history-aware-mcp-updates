@@ -11,6 +11,9 @@ requires-python = ">=3.11"
 dependencies = ["PyYAML>=6.0", "pyarrow>=18.0"]
 
 [dependency-groups]
+assessment = [
+    "anthropic>=2,<3",
+]
 dev = ["pytest>=8.0", "ruff>=0.8"]
 
 [tool.hatch.build.targets.wheel]

@@ -1,0 +1,134 @@
+# Activity 03.06 — Labeling Pilot and Validation: configuration.
+#
+# Values follow the owner's Gate A answers of 2026-12-30 (Q-01 to Q-10 and
+# P-01 to P-04 in the run log).  Paths are relative to the repository root.
+# Every file under "inputs" is pinned; a missing or changed file stops a run.
+activity: histor_labeling_pilot
+paths:
+  # toolsets.jsonl is verified against the pinned definition index.
+  raw_dir: data/raw/histor/2026-11-16
+inputs:
+  assignments:
+    path: data/interim/histor/partitioning/frozen-v1.0-20261209/partition_assignments.parquet
+    sha256: 16772f55fcf11ec2a11b94b4ea265fbf541d755a1aaa46a3648cf29624d547f9
+  evidence:
+    path: data/interim/histor/labeling_evidence/r2-20261209/labeling_evidence.parquet
+    sha256: b753c7cdd6d2fa668979e6292404dc3d3eb1433ce212be31f71c7f4732fb291b
+  exposure_register:
+    path: configs/data/histor_partitioning_exposure_register.csv
+    sha256: fe18013a6363609bf36e91c344b3b8d228ac944d4fdd7dcd34aae2351be4c929
+  exposure_supplement:
+    path: configs/labeling/histor_llm_assessment_exposure_register.csv
+    sha256: e4401ec9bc5347b9be34e99f7755e951077d4ae12f48d17d311360e399177f05
+  protocol:
+    path: configs/labeling/histor_llm_assessment_v0_2.yaml
+    sha256: b2a33a343f18105a0b0394b4f322aec56254329c524f96d58b13bed9c68857e0
+  prompt:
+    path: configs/labeling/histor_llm_assessment_prompt_v0_2.md
+    sha256: 56b9b3d2feb981e88019917b1ff2abfa1c45c2a7705d4191bb90000c5e952662
+  codebook:
+    path: docs/research/histor_labeling_methodology_and_codebook_v0_4.md
+    sha256: 930d26c5244d2c705b698f440b6cbd27714fb6ea59372aafe347d54d883b95b1
+  catalog:
+    path: docs/research/histor_labeling_case_catalog_v0_1.md
+    sha256: ececa1ae4772d031e97f8dbb4f7554d2093badc014244f28b24fee66b7341a30
+  practice:
+    path: configs/labeling/histor_labeling_pilot_practice.json
+    sha256: 0ccafa9d5b5ca230fe3f06e33537675bffe7721e5ac3c9ad64472f61863e5a87
+  phase_02_files:
+    path: configs/labeling/histor_labeling_pilot_phase_02_files.csv
+    sha256: 4726c4e46e010b3c1ee940a7da13a9c4b8a0581b8c555df4e689c615e8ae41d1
+sampling:
+  # Codebook section 10.1: training groups only.
+  partition: train
+  frame_version: frozen partition v1.0; codebook v0.4; excludes material exposure
+  seed: 20261230
+  # Targets drawn per selected protected group in the first five strata.
+  group_cap: 1
+  # First match wins, in this order (Q-04).
+  strata:
+    priority: 15
+    introduced_advisory: 15
+    modified_only: 10
+    persistent_advisory: 15
+    removed: 10
+    random_no_finding: 35
+eligibility_exposure:
+  # The check reads the Phase 02 eligibility documents of phase_02_files.
+  # Owner answer Q-02: nine servers, registered as non-material.  The dates are
+  # the commit date of the document with the hand-check table; "line" is the
+  # line of the change in section 3 of that document.
+  entries:
+    - exposure_id: EXP-0306-S01
+      server_id: c59addb64903ff40
+      change_id: 30825
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 146
+    - exposure_id: EXP-0306-S02
+      server_id: ee3a3f38c761dae8
+      change_id: 30812
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 147
+    - exposure_id: EXP-0306-S03
+      server_id: 7eb96a34361a1ff0
+      change_id: 107101
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 149
+    - exposure_id: EXP-0306-S04
+      server_id: 2a02ac1d4ab6e974
+      change_id: 73599
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 151
+    - exposure_id: EXP-0306-S05
+      server_id: 8d24a43c276192bd
+      change_id: 73600
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 152
+    - exposure_id: EXP-0306-S06
+      server_id: 76003061ef70c6ee
+      change_id: 63108
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 157
+    - exposure_id: EXP-0306-S07
+      server_id: c6f5f8cdcfe0fef1
+      change_id: 40415
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 158
+    - exposure_id: EXP-0306-S08
+      server_id: 1f43e229da9e2a4f
+      change_id: 68
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 159
+    - exposure_id: EXP-0306-S09
+      server_id: b73c50ef44bb30bc
+      change_id: 92947
+      materiality: non_material
+      exposure_type: structural_eligibility
+      inspection_date: "2026-11-30"
+      line: 160
+page:
+  # Pseudonyms; Gate B assigns the two people to them (Q-01).
+  reviewers: [R1, R2]
+  numbering_seed: 20261231
+  order_seed: 20261232
+  # Active time stops after this many minutes without input.
+  idle_limit_minutes: 5
+analysis:
+  bootstrap_draws: 10000
+  bootstrap_seed: 20261233
