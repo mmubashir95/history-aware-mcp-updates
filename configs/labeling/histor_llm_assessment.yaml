@@ -1,0 +1,30 @@
+# Activity 03.05 — GPT and Claude Assessment Preparation.
+#
+# Single-assessor protocol (Claude only) under ADR 008.  Every value below is a
+# provisional engineering choice awaiting independent review and owner
+# acceptance; none is a statistically established threshold.  Paths are
+# relative to the repository root.
+assessment:
+  protocol_version: v0.1
+  status: PROVISIONAL_PENDING_INDEPENDENT_REVIEW
+  codebook_version: v0.3
+  assessor: claude
+  # One pinned model per protocol version.  Responses reporting another model
+  # are rejected at ingest; changing the model requires a new protocol version.
+  model_version: claude-fable-5-2
+  prompt_version: v0.1
+  prompt_path: configs/labeling/histor_llm_assessment_prompt_v0_1.md
+  prompt_sha256: 48cb56bfb384f7a4130701a1b76ad5a3ea1c4e458abfc39199c48f6f6c5f1b61
+  fixtures_path: configs/labeling/histor_llm_assessment_protocol_fixtures.json
+  fixtures_sha256: 49f016821be76a1a59980847ef874da5aa27f03c15715639d528344379451e60
+  # Raw definitions are never cut.  A request longer than this is withheld
+  # from execution and reported (pilot-dependent; revisit in Activity 03.06).
+  max_request_chars: 60000
+inputs:
+  # Accepted Activity 03.04 canonical evidence dataset (r2-20261209).
+  evidence_sha256: b753c7cdd6d2fa668979e6292404dc3d3eb1433ce212be31f71c7f4732fb291b
+trial:
+  # Codebook section 10.1: prompt refinement uses training groups only.
+  partition: train
+  sample_size: 12
+  seed: 20261229
