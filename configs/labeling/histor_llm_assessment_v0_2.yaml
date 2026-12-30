@@ -1,0 +1,43 @@
+# Activity 03.06 — assessment protocol v0.2 (Claude only, ADR 008).
+#
+# Differences from v0.1 (histor_llm_assessment.yaml, unchanged): the prompt
+# describes hidden-character rendering truthfully (REV-006), the codebook is
+# v0.4, and the execution settings of the approved channel are recorded.  The
+# pinned model and the character limit are the same (D-0305-5, D-0305-4).
+# Paths are relative to the repository root.
+assessment:
+  protocol_version: v0.2
+  status: PROVISIONAL_PENDING_INDEPENDENT_REVIEW
+  codebook_version: v0.4
+  assessor: claude
+  # One pinned model per protocol version.  A response from another model stops
+  # the run; changing the model requires a new protocol version.
+  model_version: claude-fable-5-2
+  prompt_version: v0.2
+  prompt_path: configs/labeling/histor_llm_assessment_prompt_v0_2.md
+  prompt_sha256: 56b9b3d2feb981e88019917b1ff2abfa1c45c2a7705d4191bb90000c5e952662
+  # The same six project-written fixtures as v0.1.
+  fixtures_path: configs/labeling/histor_llm_assessment_protocol_fixtures.json
+  fixtures_sha256: 49f016821be76a1a59980847ef874da5aa27f03c15715639d528344379451e60
+  # Raw definitions are never cut.  A longer request is withheld and reported.
+  max_request_chars: 60000
+execution:
+  # Owner decision Q-07: Messages API, one call per request.  Gate B confirms
+  # the channel, the credentials and the 30-day retention before any call.
+  channel: anthropic_messages_api
+  effort: high
+  max_tokens: 64000
+  # Retries inside the SDK for rate limits, server and connection errors.  They
+  # are not the one protocol retry of codebook section 6.2.
+  transport_retries: 2
+  # Automatic fallback to another model stays off (specification section 3.6).
+  model_fallback: false
+inputs:
+  # Accepted Activity 03.04 canonical evidence dataset (r2-20261209).
+  evidence_sha256: b753c7cdd6d2fa668979e6292404dc3d3eb1433ce212be31f71c7f4732fb291b
+trial:
+  # Carried over from v0.1 because the accepted loader requires this section.
+  # The pilot does not use it.
+  partition: train
+  sample_size: 12
+  seed: 20261229
