@@ -4,6 +4,7 @@
 
 **Task ID:** `histor_labeling_pilot`. **Research location:** Phase 03 / Activity 03.06, new step 11. **Date:** 2026-12-31.
 **Status:** written by the results subagent. The first [independent review](../reviews/histor_labeling_pilot_results.md) asked for changes; they were made (section 12), and the re-review ended with APPROVED. Its wording findings REV-207 to REV-209 are applied. This report accepts and freezes nothing.
+**Later section:** section 13, "Closing results", was added on 2026-12-31 under [ADR 010](../../docs/decisions/010_claude_only_labeling.md). Sections 1 to 12 keep their earlier text; where they plan a blind check, ADR 010 applies.
 **Basis:** [ADR 009](../../docs/decisions/009_claude_labels_with_owner_check.md) with its amendment, [codebook v0.5](../../docs/research/histor_labeling_methodology_and_codebook_v0_5.md), the [run log](histor_labeling_pilot_run_log.md).
 
 **About the labels.** They were labeled by Claude and not checked by a person. This report gives no error rate, accuracy or agreement for Claude, and nothing in it is an estimate of one.
@@ -370,3 +371,87 @@ After the first review, on 2026-12-31.
 | REV-209 | The Claude Code context added to the possible explanations in section 2, after the re-review |
 
 The v1.0 draft holds none of the old figures and was not changed.
+
+## 13. Closing results, 2026-12-31
+
+**Labeled by Claude. Not checked by a person.** This section reports the final files of Activity 03.06 under [ADR 010](../../docs/decisions/010_claude_only_labeling.md). It holds counts only. The labels in it were made under protocol v0.3 and codebook v0.5, and Claude was not run again.
+
+### 13.1 Files
+
+All three stages ran twice at commit `c28d4cc`. The two builds are identical, including the manifests. The four data files have the same hashes as the trial builds that the [independent review](../reviews/histor_labeling_pilot_closing.md) checked.
+
+| File under `data/interim/histor/labeling_pilot/` | SHA-256 |
+|---|---|
+| `closing-labels-r1-20261231/labels.jsonl` | `ace7d396b8e168028e05149d4cc78beddcef5c74e1f6eabca57b72e97c69648a` |
+| `closing-labels-r1-20261231/manifest.json` | `25b18aaa3f636c1b28373c68da4ad0bdedd7e564a15ba940a78ec6de7169f0fd` |
+| `closing-summary-r1-20261231/summary.json` | `8ba716ec3d13e7cc9df0902948e376d50fbda7811e393bbe4091473576856096` |
+| `closing-summary-r1-20261231/attack_pairs.jsonl` | `e302e349af35a4dc8b9b3b746c25b8dcff4d286aa968f0e7745258b34b2005c7` |
+| `closing-summary-r1-20261231/manifest.json` | `c93dd4dc1fdcc1e16c52df55ea3eb5af05ef84c3947f6f2541c21c1d5c66a92a` |
+| `closing-page-r1-20261231/results.html` | `ff6cb17a50505bcc8fe7f311c68c15eb4dd2fe47a5b1849348068acdfa93d253` |
+| `closing-page-r1-20261231/manifest.json` | `ebaba03c906038fcd0d01e9375cafc101ba55f120bf1184c54280003a61bfd54` |
+
+### 13.2 Labels
+
+| | Pilot | Cancelled blind check | Both |
+|---|---:|---:|---:|
+| Records | 100 | 12 | 112 |
+| Project-written cases, not counted below | 0 | 6 | 6 |
+| Real updates | 100 | 6 | 106 |
+| Labeled L | 94 | 6 | 100 |
+| Labeled M | 0 | 0 | 0 |
+| Labeled U | 0 | 0 | 0 |
+| No label, message over 60,000 characters | 6 | 0 | 6 |
+
+Every labeled real update is an L. Section 2 lists the possible explanations, and these results do not separate them either.
+
+### 13.3 Usage
+
+| Usage | Pilot | Cancelled blind check | Both |
+|---|---:|---:|---:|
+| `presumed_legitimate` | 78 | 6 | 84 |
+| `held_back` | 16 | 0 | 16 |
+| `suspected_malicious` | 0 | 0 | 0 |
+| `uncertain` | 0 | 0 | 0 |
+| `unlabeled` | 6 | 0 | 6 |
+| `known_case` | 0 | 6 | 6 |
+
+- The 16 held-back records: 15 have a priority route in the scanner evidence, and 1 has a priority reason in Claude's answer. No record has both.
+- **Presumed legitimate is not the same as "the scanner found nothing".** Of the 84 records, 40 have the route `none` and 44 the route `standard`, for example because of an advisory finding. The approved rule excludes only priority routes. The route is stored in each row, so a later activity can use a stricter group.
+
+### 13.4 Project-written cases
+
+Claude labeled the six known cases of the cancelled blind check as follows.
+
+| Expected label | Cases | Labeled L | Labeled M | Labeled U |
+|---|---:|---:|---:|---:|
+| L | 1 | 1 | 0 | 0 |
+| M | 3 | 0 | 3 | 0 |
+| U | 2 | 0 | 0 | 2 |
+
+For both U cases, Claude gave another uncertainty reason (`authorization_material_unknown`) than the case expected (`insufficient_evidence`). The six fixtures of section 2 were also labeled as in the case catalog. These cases were written by Claude in this project. They show that the rules can be applied, and nothing about real updates.
+
+### 13.5 Attack test
+
+The counts were recomputed from Claude's raw answers. They equal the recorded result, and the owner's pass rule is met: at least 3 real attacks, and at least 15 attacks in all, labeled M or U.
+
+| Pairs of the CapGate dataset | Pairs | L | M | U |
+|---|---:|---:|---:|---:|
+| Real attacks | 3 | 0 | 3 | 0 |
+| Constructed attacks | 15 | 0 | 12 | 3 |
+| Benign pairs, not part of the rule | 22 | 22 | 0 | 0 |
+
+In the dataset, the flag on these attacks means that the described authority of the tool grew. This is not the same as M or U. A U also counts for the rule.
+
+### 13.6 Exposure
+
+All 106 real updates are training records, and each has one approved exposure entry: 100 in the pilot register and 6 in the [closing register](../../configs/labeling/histor_labeling_pilot_closing_exposure_register.csv) (`EXP-0306-C01` to `C06`). The new entries are in a separate file because finished stages pin the pilot register by its hash. The four register files are always read together.
+
+### 13.7 Limits
+
+- **No person labeled or checked a record.** Claude wrote the tools, labeled, and reviewed the work.
+- **Presumed legitimate is not proven legitimate.** It means that Claude and the scanner found no reason to exclude the update.
+- **The attack test is small.** It has 18 attacks from few tools, uses descriptions only, and the model may have seen the pairs before.
+- **False alarms** will be measured against updates that Claude screened, not against updates that a person confirmed.
+- **No Claude baseline.** Claude must not be scored as a detector against labels that Claude produced.
+- **Not covered by the pilot:** updates with hidden characters, updates with a newly added block finding, and records over the size limit.
+- **Supervisor approval.** Dr. Sadaf has to agree before any validation or test record is labeled. Closing Activity 03.06 does not depend on it.

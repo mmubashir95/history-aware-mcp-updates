@@ -4,7 +4,16 @@
 
 > **Do not read this review if you may later label the pilot sample blind.** Only the current verdict below is safe to read. Everything after it contains label counts.
 
-## Current verdict (round 1 re-review): APPROVED
+## Verdicts by part of the report
+
+| Part of the results report | Verdict | Where |
+|---|---|---|
+| Section 13, "Closing results" (closing step 10, 2026-12-31) | **APPROVED** | Part C, at the end |
+| Sections 1 to 12 (new step 12) | **APPROVED** in the round 1 re-review | Next section and Parts A and B |
+
+The text from here to the end of Part B is the earlier review and is unchanged, except that the next heading now names its sections.
+
+## Earlier verdict, sections 1 to 12 only (round 1 re-review): APPROVED
 
 - REV-201 to REV-206 are closed. No blocking finding is open.
 - Three new findings, REV-207 to REV-209, are P3 and do not block. They are wording changes.
@@ -314,3 +323,101 @@ I used my own scripts, except for the project's message builder in REV-202 and t
 | `docs/research/histor_labeling_methodology_and_codebook_v1_0_draft.md` | `4b36df01f91950c92fd46ecfaced30918d286da6379307e10c2b84f991d97b2b` |
 | `docs/decisions/009_claude_labels_with_owner_check.md` | `2a38c028b267da60188185f2d00d27e7f3f1e8e99d987c0c942284fb0bee94f8` |
 | `reports/implementation/histor_labeling_pilot_run_log.md` | `9ce850426c85a7164db66802a38f4dfda6e40776b64f7c8ce3c00821da8268a7` |
+
+---
+
+# Part C. Closing results (step 10), 2026-12-31
+
+## C1. Verdict: APPROVED
+
+This verdict covers section 13 of the results report, the "Later section" line at its top, and the official closing outputs `closing-labels-r1-20261231`, `closing-summary-r1-20261231` and `closing-page-r1-20261231` with their `-repeat` folders. No blocking finding is open. Two new P3 findings do not block.
+
+**Reviewed:** the uncommitted changes against `c28d4cc`. I did not produce the results. I ran no labeler, changed no stored answer and edited no file except this review. This review is by Claude too, so it is not an independent control of the labels. It shows that the files report Claude's answers correctly, not that the answers are right.
+
+## C2. Findings
+
+### REV-501 (P3, confirmed, not blocking): the header does not cover all superseded statements
+
+- **Place:** results report, "Later section" line; sections 8 and 10.
+- **Observed:** the line says that ADR 010 applies where sections 1 to 12 "plan a blind check". Section 8 also recommends not to freeze v1.0 and says that the 109 exposure rows are still proposed. Section 10 still lists the freeze and the exposure entries as open.
+- **Expected:** a reader sees that these points were decided later, and that the earlier recommendation was not followed.
+- **Impact:** small. ADR 010 and the run log give the current state.
+- **Smallest fix:** add to the line: "The recommendation in section 8 and the open points in section 10 show the state before ADR 010; the owner has decided them since."
+- **Regression check:** read the line against sections 8 and 10.
+
+### REV-502 (P3, confirmed, not blocking): two facts about the attack test are missing in section 13.5
+
+- **Place:** section 13.5.
+- **Observed:** it does not say that the 22 benign pairs are a draw from the dataset's benign pairs with the flag ALLOW, or that its 12 benign pairs with the flag FLAG were not used. It also omits that a U given only because the input schema is missing counts for the rule.
+- **Evidence:** the dataset has 132 benign ALLOW and 12 benign FLAG pairs. ADR 009, second amendment, states all three points.
+- **Impact:** small. "22 of 22" can be read as covering all benign pairs. The section claims no rate.
+- **Smallest fix:** one sentence with these points and a link to ADR 009.
+- **Regression check:** compare section 13.5 with the second amendment of ADR 009.
+
+REV-408 (P3, font size of the sentence has no test) stays open from the [code review](histor_labeling_pilot_closing.md). In the official page the sentence has 15 px at both widths that I tested.
+
+## C3. Recomputed counts
+
+My own script imports nothing from the project and starts from the raw answers.
+
+| | Pilot | Cancelled blind check | Both |
+|---|---:|---:|---:|
+| Records; real updates; project-written cases | 100; 100; 0 | 12; 6; 6 | 112; 106; 6 |
+| Real updates labeled L / M / U / no label | 94 / 0 / 0 / 6 | 6 / 0 / 0 / 0 | 100 / 0 / 0 / 6 |
+| `presumed_legitimate` (route none / standard) | 78 (34 / 44) | 6 (6 / 0) | 84 (40 / 44) |
+| `held_back` (route only / answer only / both) | 16 (15 / 1 / 0) | 0 | 16 (15 / 1 / 0) |
+| `unlabeled`; `known_case` | 6; 0 | 0; 6 | 6; 6 |
+
+- **Project-written cases:** expected L 1, M 3, U 2; labeled the same. Both U cases have `authorization_material_unknown` where `insufficient_evidence` was expected. The six older fixtures: 2 L, 2 M, 2 U, as in the catalog.
+- **Attack test:** real attacks 3 M; constructed attacks 12 M and 3 U; benign pairs 22 L. 18 of 18 attacks are M or U, and the rule is met.
+
+All numbers in section 13, in `summary.json` and on the page equal these.
+
+## C4. Independent verification
+
+| Check | Result |
+|---|---|
+| Raw answer = text that the session wrote; session hash = journal | 94, 12, 40 and 6 of the pilot, blind-check, attack and fixture runs; no difference. All replies from `claude-fable-5-2`; only Read, Write and `SubagentHandback` were called |
+| Label file against raw answers, requests and selection | 112 rows, no difference in any label, reason, cited field, concern, status, version or identifier |
+| Usage | Derived again for all 112 records, no difference. The priority route also equals a block finding in the scanner counts for all 106 real updates |
+| Training and exposure, by identifiers | 106 of 106 are `train` in the frozen split; each has exactly one approved entry, 100 in the pilot register and 6 in the closing register |
+| Attack pairs | Categories, dimensions and both descriptions equal the dataset file for 40 of 40 |
+| Builds | The two official builds are identical, manifests included. My own build in scratch is identical too |
+| Hashes | 7 of 7 in section 13.1. Run log: 55 of 56 match; the other is `labeling_pilot_check.py`, whose listed hash is that of commit `93abce0`, as the log's later entries explain by the change in `b727956` |
+| Same data files as the reviewed trial builds | Yes. The hashes are listed in the [implementation report](../implementation/histor_labeling_pilot_closing.md), and the last code reviewer's trial label file, attack table and page have them |
+| Finished outputs | All 138 files named in the output manifests of the pilot folders match |
+| Git | Nothing staged, nothing new under `data/`, the same 4 tracked files as at `b727956` |
+| Page data | Summary equal to `summary.json`. 112 entries equal the label file. Before and after definitions of all 112 occur in the message sent to Claude |
+| Page in Chromium, offline, other requests blocked | All 112 entries opened and compared with the raw answers, no difference. 15 filter values, two filters together, no match and reset give the right counts. No request except the file itself, no error, no link, image or form; the controls are three filters, a search field and Reset |
+| Page by eye | Summary at 1280 and 390 pixels is readable. "Labeled by Claude. Not checked by a person." stays visible when scrolling. On the narrow page the table of project-written cases scrolls sideways |
+| `uv run pytest -q` | 1,151 passed, 38 skipped |
+| Closing real-data tests with Playwright, `HISTOR_PILOT=1`, `HISTOR_GOLDEN=1` | 9 passed |
+| Full suite with the same variables, without Playwright | 1,186 passed, 3 skipped |
+| `ruff check .`; `ruff format --check .` | Passed; 1 file, the known old hit |
+
+## C5. Claims and criteria
+
+- Section 13 gives counts only. It claims no accuracy, error rate or agreement and calls no label checked or verified. All seven limits of the owner's document are stated.
+- It says that "presumed legitimate" is not "the scanner found nothing", and that 44 of the 84 records have a `standard` route.
+
+| Criteria | State for the official results |
+|---|---|
+| E-05 to E-12, E-14, E-15, E-18 | Met, by the checks in C4 |
+| E-13, E-16 | Tests pass in my runs; the code itself was reviewed in the code review |
+| E-01 to E-04, E-17 | Outside this step; see the code review |
+
+## C6. Residual risks and what I did not run
+
+- **Nothing shows whether Claude's labels of real updates are right.** All 100 are L, and the explanations in section 2 stay open.
+- I opened no text of a validation or test record. For the split and evidence files I read identifiers, routes and scanner counts only.
+- Not run: the full browser and channel test files, coverage, the R10 test that needs the old audit folder, and browsers other than Chromium.
+
+## C7. Reviewed files (SHA-256)
+
+| File | SHA-256 |
+|---|---|
+| `reports/implementation/histor_labeling_pilot_results.md` | `83044e64de41f7e569a3565244d869df886bb43a606cc9536bf3f8ea752e0021` |
+| `reports/implementation/histor_labeling_pilot_run_log.md` | `988b01995026b4a5c58e2fe58ee6de7ceca80451962042dcbb8fe27e2492b4c4` |
+| This review before Part C | `e6cb4fb35e100ef037ba768884c92b614a2dc5ca5a8f1f9cf554eef0f26ff41d` |
+
+The output hashes are those of section 13.1. Any later change to these files needs a new look. Owner acceptance stays with the owner.

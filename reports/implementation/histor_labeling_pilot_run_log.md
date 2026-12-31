@@ -14,8 +14,8 @@ From 2026-12-31 the run follows the owner's second document, "Agent pipeline for
 
 | Item | Value |
 |---|---|
-| Last finished step | Closing step 8, round 2 re-review |
-| Next action | Commit, then closing step 9: produce the results |
+| Last finished step | Closing step 10: check of the results |
+| Next action | Commit, then closing step 11: the three P3 findings, acceptance record, freeze, tracker, tests, push |
 | Waiting for the owner | Nothing. The owner sees the results in step 12 |
 
 **Closing document.** On 2026-12-31 the owner sent a third document, "Agent pipeline for Activity 03.06" (steps 0 to 12, criteria E-01 to E-18). It cancels the blind check: no person labels or checks a record, and no answer of the owner is used. It allows the sealed labels of the 100 pilot records and the 12 updates to be opened, approves the criteria and the exposure entries, allows commits after steps 8 and 10 and in step 11 and one push in step 11, and accepts 03.06 in advance if the step 10 verdict is APPROVED and no serious reason to stop applies. "Closing step" below means a step of this document.
@@ -67,6 +67,9 @@ From 2026-12-31 the run follows the owner's second document, "Agent pipeline for
 | 2026-12-31 | Closing step 8, round 1 re-review | **CHANGES REQUIRED** ([review](../reviews/histor_labeling_pilot_closing.md), `9c3a28bedc85f59de3df5248cb9dca45494d26cc14b1a3afa7d05c49a1bf346e`). REV-401 to REV-405 closed. Blocking: REV-406 (P2, no test fixes the literal words of the sentence that no person checked the labels; the text itself is right). Not blocking: REV-407 (P3, some details of an opened entry have no test). All results recomputed again without a difference. Tests: 1,147 passed, 38 skipped; 1,182 passed, 3 skipped with real data; R10 5, browser 35, closing real-data 9 and channel 41 passed | Closing step 8: fix round 2 |
 | 2026-12-31 | Closing step 8, round 2 fix | REV-406 and REV-407 fixed with tests only, not yet re-reviewed; no production code changed and the trial data files keep their hashes. The implementer reports: 1,151 passed, 38 skipped; 1,186 passed, 3 skipped with real data; R10 5, closing real-data 9 and channel 41 passed; 44 of 44 planted defects caught. Browser: 36 passed, after one first run in which the older test `test_owner_page_from_practice_to_the_locked_file` hit a 30-second click timeout. It passed in seven later runs; the cause is unknown | Closing step 8: round 2 re-review by a new reviewer |
 | 2026-12-31 | Closing step 8, round 2 re-review | **APPROVED** ([review](../reviews/histor_labeling_pilot_closing.md), `a7bdd05d21c1f3cf88766afb4ded33d318aab998347479bda619d169cd31e99e`). REV-401 to REV-407 closed. Open, not blocking: REV-408 (P3, no test checks the font size of the sentence that no person checked the labels). All results recomputed without a difference; a trial of the step 11 freeze broke no test. Tests by the reviewer: 1,151 passed, 38 skipped; 1,186 passed, 3 skipped with real data; R10 5, closing real-data 9 and channel 41 passed; browser 36 passed, five times. The single timeout did not come back | Commit, then closing step 9: produce the results |
+| 2026-12-31 | Commit | The approved closing stages are committed as `c28d4cc`. Not pushed | Closing step 9 |
+| 2026-12-31 | Closing step 9: results | All three stages ran twice at `c28d4cc` with identical files, manifests included; the data files equal the reviewed trial builds. 112 rows; 106 real updates: 100 L, 0 M, 0 U, 6 over the size limit. Usage: 84 presumed_legitimate (44 of them with a standard route), 16 held_back, 6 unlabeled, 6 known_case. Attack test recomputed: 18 of 18 attacks M or U, 22 of 22 benign pairs L, rule met. New section 13 in the [results report](histor_labeling_pilot_results.md). The six new exposure entries were already added in step 2, in the closing register. The sets are now unsealed | Closing step 10: check of the results by a new reviewer |
+| 2026-12-31 | Closing step 10: check of the results | **APPROVED** ([review](../reviews/histor_labeling_pilot_results.md), Part C, `5c54b739ea560a2db9083c7bd94e4ccbdfbe72e25c8bc4ec7b925a3d6cfbf141`; reviewed results report `83044e64de41f7e569a3565244d869df886bb43a606cc9536bf3f8ea752e0021`). Every number recomputed from the raw answers without a difference; all 112 page entries compared; a fresh build is identical. Open, not blocking: REV-501 and REV-502 (P3, wording) and REV-408 (P3, a test). The reviewer ran: 1,151 passed, 38 skipped; 1,186 passed, 3 skipped with real data; closing real-data 9 passed | Commit, then closing step 11: the three P3 findings, acceptance record, freeze, tracker, tests, push |
 
 ## File hashes (SHA-256)
 
@@ -150,6 +153,18 @@ Outputs of the two checks, under `data/interim/histor/labeling_pilot/`.
 | `blind-page-r2-20261231/labeling_owner.html` | `65a235949ea67e51e2528683cd6c1c0ad15d85db5d04e78c31a661a56ab48b49` |
 | `blind-page-r2-20261231/manifest.json` | `7e8d6b38add1429b0968718b19d3ba566b33d5a9d5497c9895f3223bf75edab9` |
 | `blind-page-r2-20261231/page_records.json` | `95f38e57d4b382ac70f2b4f3c7620ab56086450ee44c4a8c3fb94a393eddf684` |
+
+Outputs of closing step 9, under `data/interim/histor/labeling_pilot/`. Each has an identical `-repeat` folder.
+
+| File | SHA-256 |
+|---|---|
+| `closing-labels-r1-20261231/labels.jsonl` | `ace7d396b8e168028e05149d4cc78beddcef5c74e1f6eabca57b72e97c69648a` |
+| `closing-labels-r1-20261231/manifest.json` | `25b18aaa3f636c1b28373c68da4ad0bdedd7e564a15ba940a78ec6de7169f0fd` |
+| `closing-page-r1-20261231/manifest.json` | `ebaba03c906038fcd0d01e9375cafc101ba55f120bf1184c54280003a61bfd54` |
+| `closing-page-r1-20261231/results.html` | `ff6cb17a50505bcc8fe7f311c68c15eb4dd2fe47a5b1849348068acdfa93d253` |
+| `closing-summary-r1-20261231/attack_pairs.jsonl` | `e302e349af35a4dc8b9b3b746c25b8dcff4d286aa968f0e7745258b34b2005c7` |
+| `closing-summary-r1-20261231/manifest.json` | `c93dd4dc1fdcc1e16c52df55ea3eb5af05ef84c3947f6f2541c21c1d5c66a92a` |
+| `closing-summary-r1-20261231/summary.json` | `8ba716ec3d13e7cc9df0902948e376d50fbda7811e393bbe4091473576856096` |
 
 ## Owner decisions
 
