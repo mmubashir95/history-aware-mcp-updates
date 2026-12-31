@@ -1,0 +1,39 @@
+# Activity 03.06 — Claude labels with a blind check by the owner (ADR 009).
+#
+# This file replaces only what differs from the two-reviewer configuration;
+# everything else comes from base_config.  Paths are relative to the repository
+# root.  A missing or changed pinned file stops a run.
+activity: histor_labeling_pilot
+base_config:
+  path: configs/labeling/histor_labeling_pilot.yaml
+  sha256: b3caf98142ec369d01c2cc64bf8f04e9bd10cdaecc061f00a370ed86b5d283a0
+inputs:
+  protocol:
+    path: configs/labeling/histor_llm_assessment_v0_3.yaml
+    sha256: 53dabaf858647f9b551bc35bbd4e16e5f014a71d8e5328e924c337e414491125
+  codebook:
+    path: docs/research/histor_labeling_methodology_and_codebook_v0_5.md
+    sha256: 01f7a5954820e2fd921bb452d10452233e915c14ea9d219eaf87a933db97d4d7
+pilot:
+  # manifest.json of the accepted r4 sample and of its r4 request package.
+  sample_manifest_sha256: 29aaf801ffb3475148db955bba043bdbbbc9e768763ddcec3c24e0a3e9a7cda1
+  requests_manifest_sha256: 8fd59dc3214e62e7c914aab07ad5b3e2130c26c5ebcfb4a9b32606e9c749c8d8
+export:
+  # Seed of the opaque names of the working folders.
+  folder_seed: 20261242
+page:
+  # One checker.  Record numbers keep the numbering of the pilot sample.
+  reviewers: [owner]
+  order_seed: 20261241
+  idle_limit_minutes: 5
+check:
+  # Codebook v0.5 section 10: all M, then U until M and U together reach
+  # marked_target, then L until the page has page_target records, and never
+  # fewer than least_l while enough L records exist.
+  marked_target: 15
+  page_target: 30
+  least_l: 15
+  seed: 20261243
+limits:
+  # The run stops when this many sent requests have no complete answer.
+  unanswered_stop: 10

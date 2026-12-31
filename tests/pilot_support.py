@@ -21,12 +21,19 @@ from mcp_history_security.data.histor.labeling_pilot_sample import (
     EXPOSURE_COLUMNS,
     STRATA,
     load_pilot_config,
+    run_requests,
+    run_sample,
     write_csv,
+)
+from mcp_history_security.data.histor.labeling_pilot_subagent import (
+    LABELER_BRIEF,
+    load_check_config,
 )
 from mcp_history_security.data.histor.sources import definition_hash, sha256_file
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT_CONFIG = ROOT / "configs/labeling/histor_labeling_pilot.yaml"
+CHECK_CONFIG = ROOT / "configs/labeling/histor_labeling_pilot_check.yaml"
 MODEL = "claude-fable-5-2"
 HELD_OUT_TEXT = "MADE-UP HELD-OUT TEXT THAT MUST NEVER BE OPENED"
 FUTURE_TEXT = "MADE-UP TEXT OBSERVED AFTER THE TARGET"
@@ -116,11 +123,14 @@ def make_project(root: Path, **overrides) -> SimpleNamespace:
     """Write the made-up project and return its paths."""
     real = yaml.safe_load(PILOT_CONFIG.read_text(encoding="utf-8"))
     hostile = overrides.pop("hostile", "")
+    # Extra text for single tools, by number: makes one request too long.
+    long_text = overrides.pop("long_text", {})
     raw = root / "data/raw"
     raw.mkdir(parents=True)
     toolsets, changes, rows, change_id = [], [], [], 0
     for number, server in enumerate(_servers()):
-        versions = _definitions(server, number, hostile)
+        extra = hostile + long_text.get(number, "")
+        versions = _definitions(server, number, extra)
         other = tool(f"MADE-UP companion of {number}.") | {"name": "other"}
         digests = {name: f"digest-{number:03d}-{name}" for name in versions}
         for name, version in versions.items():
@@ -440,3 +450,190 @@ class StubClient:
                 return False
 
         return _Manager()
+
+
+# --- One checker (ADR 009) ------------------------------------------------
+
+
+def make_check_project(root: Path, check=None, **overrides) -> SimpleNamespace:
+    """The made-up project with its sample, package and check configuration."""
+    project = make_project(root / "project", **overrides)
+    base, repo = project.config, project.root
+    run_sample(base, root / "sample")
+    run_requests(base, root / "sample", root / "source")
+    real = yaml.safe_load(CHECK_CONFIG.read_text(encoding="utf-8"))
+    codebook = real["inputs"]["codebook"]["path"]
+    shutil.copyfile(ROOT / codebook, repo / codebook)
+    new = yaml.safe_load(
+        (ROOT / real["inputs"]["protocol"]["path"]).read_text(encoding="utf-8")
+    )
+    old = yaml.safe_load(project.inputs["protocol"].read_text(encoding="utf-8"))
+    protocol = {
+        **old,
+        "assessment": {
+            **old["assessment"],
+            "protocol_version": "v0.3",
+            "codebook_version": "v0.5",
+        },
+        "execution": new["execution"],
+    }
+    protocol_path = repo / "configs/labeling/protocol_v0_3.yaml"
+    protocol_path.write_text(yaml.safe_dump(protocol), encoding="utf-8")
+    values = {
+        **real,
+        "base_config": {
+            "path": project.path.name,
+            "sha256": sha256_file(project.path),
+        },
+        "inputs": {
+            "protocol": {
+                "path": str(protocol_path.relative_to(repo)),
+                "sha256": sha256_file(protocol_path),
+            },
+            "codebook": {"path": codebook, "sha256": sha256_file(repo / codebook)},
+        },
+        "pilot": {
+            f"{name}_manifest_sha256": sha256_file(root / folder / "manifest.json")
+            for name, folder in (("sample", "sample"), ("requests", "source"))
+        },
+        "check": {**real["check"], **(check or {})},
+    }
+    path = repo / "check.yaml"
+    path.write_text(yaml.safe_dump(values, sort_keys=False), encoding="utf-8")
+    return SimpleNamespace(
+        root=root,
+        repo=repo,
+        base=project,
+        path=path,
+        values=values,
+        config=load_check_config(path, repo),
+    )
+
+
+def numbered(text: str, start: int = 1, stop: int | None = None) -> str:
+    """Show a text as the Read tool does (measured on made-up files)."""
+    lines = text.removeprefix("\ufeff").replace("\r\n", "\n").split("\n")
+    shown = list(enumerate(lines, 1))[start - 1 : stop]
+    return "\n".join(f"{number}\t{line}" for number, line in shown)
+
+
+def model_line(*blocks: dict, **changes) -> dict:
+    """One line that the made-up model wrote."""
+    top = {key: changes.pop(key) for key in ("model", "stop_reason") if key in changes}
+    message = {
+        "id": "msg_made_up",
+        "role": "assistant",
+        "model": MODEL,
+        "stop_reason": "tool_use",
+        "usage": {"input_tokens": 2, "output_tokens": 5},
+        "content": list(blocks),
+        **top,
+    }
+    return {
+        "type": "assistant",
+        "message": message,
+        "requestedModel": MODEL,
+        "effort": "high",
+        "timestamp": "2026-01-02T00:00:30.000Z",
+        **changes,
+    }
+
+
+def tool_call(name: str, number: int = 0, **arguments) -> dict:
+    return {
+        "type": "tool_use",
+        "id": f"toolu_{name}_{number}",
+        "name": name,
+        "input": arguments,
+    }
+
+
+def tool_result(name: str, text: str, number: int = 0, **changes) -> dict:
+    block = {
+        "type": "tool_result",
+        "tool_use_id": f"toolu_{name}_{number}",
+        "content": text,
+        **changes,
+    }
+    return {"type": "user", "message": {"role": "user", "content": [block]}}
+
+
+def error_notice(error: str | None = None, **message) -> dict:
+    """The line that Claude Code writes itself after an API error.
+
+    Its form is taken from texts in the program; none was observed.
+    """
+    return {
+        "type": "assistant",
+        "isApiErrorMessage": True,
+        **({"error": error} if error else {}),
+        "message": {
+            "model": "<synthetic>",
+            "stop_reason": "stop_sequence",
+            "content": [{"type": "text", "text": "API Error: MADE UP"}],
+            **message,
+        },
+    }
+
+
+def user_text(text: str, **changes) -> dict:
+    """A later line with text for the subagent."""
+    return {"type": "user", "message": {"role": "user", "content": text}, **changes}
+
+
+def session_start(folder: Path) -> list[dict]:
+    brief = LABELER_BRIEF.format(
+        message=folder / "message.md", answer=folder / "answer.json"
+    )
+    frame = "[Workflow harness — computed task] MADE-UP frame:"
+    return [
+        {
+            "type": "user",
+            "timestamp": "2026-01-02T00:00:00.000Z",
+            "message": {"role": "user", "content": f"{frame}\n  {brief}"},
+        },
+        {"type": "attachment", "attachment": {"type": "date"}},
+    ]
+
+
+def session_entries(folder: Path, answer_text: str) -> list[dict]:
+    """A clean MADE-UP session: read, write, hand back."""
+    message = (folder / "message.md").read_bytes().decode("utf-8")
+    read = tool_call("Read", file_path=str(folder / "message.md"))
+    write = tool_call(
+        "Write", file_path=str(folder / "answer.json"), content=answer_text
+    )
+    return [
+        *session_start(folder),
+        model_line(read),
+        tool_result("Read", numbered(message)),
+        model_line({"type": "thinking", "thinking": ""}),
+        model_line(write),
+        tool_result("Write", "File created"),
+        model_line(tool_call("SubagentHandback", message="MADE UP")),
+    ]
+
+
+def save_session(directory: Path, name: str, entries: list[dict]) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"agent-{name}.jsonl"
+    path.write_text(
+        "".join(json.dumps(entry, ensure_ascii=False) + "\n" for entry in entries),
+        encoding="utf-8",
+    )
+    return path
+
+
+def request_id_of(folder: Path) -> str:
+    text = (folder / "message.md").read_text(encoding="utf-8")
+    return json.loads(text.rpartition("(untrusted data)\n\n")[2])["request_id"]
+
+
+def label_folders(folders: list[str], session_dir: Path, reply=None) -> None:
+    """Act as the subagents: write an answer and a session for each folder."""
+    reply = reply or (lambda request_id: json.dumps(answer(request_id)))
+    for name in folders:
+        folder = Path(name)
+        text = reply(request_id_of(folder))
+        (folder / "answer.json").write_text(text, encoding="utf-8")
+        save_session(session_dir, folder.name, session_entries(folder, text))

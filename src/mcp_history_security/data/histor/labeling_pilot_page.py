@@ -90,6 +90,8 @@ PRACTICE_FEATURES = (
     "cross_tool_reference",
     "hidden_characters",
 )
+# The page kind for a single checker (ADR 009); its texts differ in the script.
+OWNER_CHECK = "owner_check"
 PAGE_RECORD_KEYS = ("record", "changed_fields", "before", "after", "differences")
 SETTLING_RECORD_KEYS = (*PAGE_RECORD_KEYS, "first_judgments", "reasons", "context")
 PAGE_KEYS = (
@@ -425,7 +427,9 @@ def build_page(data: dict) -> tuple[str, str]:
         f"default-src 'none'; script-src {_policy_hash(script)}; "
         f"style-src {_policy_hash(style)}; base-uri 'none'; form-action 'none'"
     )
-    title = "Settle disagreements" if data["kind"] == "settling" else "Labeling pilot"
+    title = {"settling": "Settle disagreements", OWNER_CHECK: "Labeling check"}.get(
+        data["kind"], "Labeling pilot"
+    )
     parts = {
         "POLICY": policy,
         "TITLE": title,

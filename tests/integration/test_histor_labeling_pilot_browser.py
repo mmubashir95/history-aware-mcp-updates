@@ -6,6 +6,7 @@ Playwright or its Chromium is absent; a skipped test was not run.
 
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,8 @@ from mcp_history_security.data.histor.labeling_pilot_sample import (
     run_requests,
     run_sample,
 )
-from tests.pilot_support import export, judgment, make_project
+from tests.pilot_support import export, judgment, make_check_project, make_project
+from tests.unit.test_histor_labeling_pilot_check import SMALL, Rehearsal
 
 playwright = pytest.importorskip("playwright.sync_api")
 SCREENSHOTS = os.environ.get("HISTOR_PILOT_SCREENSHOTS")
@@ -363,3 +365,115 @@ def test_settling_page_exports_a_lockable_file(session, built, tmp_path):
     )
     assert session.outside(path) == []
     assert session.errors == []
+
+
+# --- The page for one checker (ADR 009) -----------------------------------
+
+
+@pytest.fixture(scope="module")
+def owner(tmp_path_factory):
+    """The owner's page, built by all stages before it, with hostile text."""
+    root = tmp_path_factory.mktemp("owner")
+    project = make_check_project(root / "check", check=SMALL, hostile=HOSTILE)
+    (root / "stages").mkdir()
+    rehearsal = Rehearsal(project, root / "stages")
+    rehearsal.fixtures()
+    rehearsal.claude()
+    rehearsal.before_the_check()
+    # The tests above open a reviewer's page by name; give them this one.
+    (root / "pages").mkdir()
+    for name in ("R1", "R2"):
+        shutil.copyfile(
+            rehearsal.at.page / "labeling_owner.html",
+            root / f"pages/labeling_{name}.html",
+        )
+    return rehearsal, root
+
+
+def test_owner_page_from_practice_to_the_locked_file(session, owner, tmp_path):
+    rehearsal, _ = owner
+    path = rehearsal.at.page / "labeling_owner.html"
+    page = session.open(path)
+    assert (page.title(), page.locator("h1").inner_text()) == (
+        "Labeling check",
+        "Labeling check",
+    )
+    for number in range(12):
+        if number == 1:
+            _judge(page, "U", "authorization_material_unknown")
+        else:
+            _judge(page)
+        page.click("#check-answer")
+        if number < 11:
+            page.click("#next")
+    page.click("#open-pilot")
+    count = page.locator("#record-list button").count()
+    assert count == 8
+    for number in range(count):
+        body = page.locator("body").inner_text()
+        assert "until your file is locked" in body
+        assert "recorded only; none is supplied in this check" in body
+        for text in ("both files", "reviewer", "supplied later", "Claude said"):
+            assert text not in body, text
+        _judge(page)
+        if number == 0:
+            _shoot(page, "owner_check")
+            _export(page, tmp_path / "partial.json")
+            with pytest.raises(ValueError, match="not answered"):
+                rehearsal.stage(
+                    "lock",
+                    export=tmp_path / "partial.json",
+                    page_dir=rehearsal.at.page,
+                    lock_dir=tmp_path / "locks",
+                )
+        if number < count - 1:
+            page.click("#next")
+    assert _export(page, tmp_path / "owner.json")["complete"] is True
+    locked = rehearsal.stage(
+        "lock",
+        export=tmp_path / "owner.json",
+        page_dir=rehearsal.at.page,
+        lock_dir=tmp_path / "locks",
+    )
+    assert locked["records"] == 8
+    same = (tmp_path / "locks/owner.json").read_bytes()
+    assert same == (tmp_path / "owner.json").read_bytes()
+    assert session.outside(path) == []
+    assert session.errors == []
+
+
+def test_two_reviewer_texts_are_kept(session, built):
+    page = session.open(built[1] / "pages/labeling_R1.html")
+    assert page.locator("h1").inner_text() == "Labeling pilot, reviewer R1"
+    assert "supplied later, when settling" in page.locator("body").inner_text()
+    script = page.content()
+    assert "Do not discuss pilot records until both files are locked." in script
+
+
+@pytest.mark.parametrize(
+    "behavior",
+    [
+        test_tool_text_is_inert,
+        test_page_policy_blocks_a_request,
+        test_work_survives_closing_the_page,
+        test_storage_failure_shows_a_warning,
+    ],
+    ids=lambda test: test.__name__,
+)
+def test_owner_page_behaves_like_a_reviewer_page(session, owner, behavior):
+    behavior(session, owner)
+
+
+def test_owner_page_restores_a_backup(browser, session, owner, tmp_path):
+    test_backup_file_restores_the_work(browser, session, owner, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "damage", [lambda value: [], lambda value: _damaged_entry(value, minutes=None)]
+)
+def test_owner_page_refuses_a_damaged_backup(session, owner, tmp_path, damage):
+    test_damaged_backup_is_refused_with_a_message(session, owner, tmp_path, damage)
+
+
+def test_owner_page_measures_active_time_only(browser, owner, tmp_path):
+    test_minutes_exclude_hidden_and_idle_time(browser, owner, tmp_path)

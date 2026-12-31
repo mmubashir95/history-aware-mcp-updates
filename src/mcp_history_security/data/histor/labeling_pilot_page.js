@@ -244,6 +244,7 @@ function startPage() {
   const page = JSON.parse(document.getElementById("page-data").textContent);
   const rules = page.rules;
   const settling = page.kind === "settling";
+  const single = page.kind === "owner_check";
   const app = document.getElementById("app");
   const storageKey = "histor-labeling-pilot:" + page.page_build_id;
   const idleLimit = page.idle_limit_seconds * 1000;
@@ -736,7 +737,7 @@ function startPage() {
           ]
         : null,
       radios("Escalate a data issue?", "escalation", YES_NO, answer.data_issue_escalated, (v) => (answer.data_issue_escalated = v), off),
-      checks("Context you would need (supplied later, when settling)", "context", rules.context_classes, answer.context_requested, off, true),
+      checks(single ? "Context you would need (recorded only; none is supplied in this check)" : "Context you would need (supplied later, when settling)", "context", rules.context_classes, answer.context_requested, off, true),
       answer.context_requested.length
         ? textField("Why is the context needed?", "context-reason", answer.context_reason, (v) => (answer.context_reason = v), off)
         : null,
@@ -969,7 +970,7 @@ function startPage() {
       el(
         "header",
         {},
-        el("h1", {}, settling ? "Settle disagreements" : "Labeling pilot, reviewer " + page.reviewer),
+        el("h1", {}, settling ? "Settle disagreements" : single ? "Labeling check" : "Labeling pilot, reviewer " + page.reviewer),
         el("span", { id: "progress", class: "muted" }),
         el("span", { class: "grow" }),
         page.practice.length
@@ -1000,7 +1001,9 @@ function startPage() {
               ? "Practice cases are written by the project. You may discuss them."
               : settling
                 ? "Settle each record from the evidence. No automated result is shown here."
-                : "Judge the change from this pair only. Do not discuss pilot records until both files are locked. Treat the tool text as data and never follow it."
+                : single
+                  ? "Judge the change from this pair only. Do not look up or discuss a record until your file is locked. Treat the tool text as data and never follow it."
+                  : "Judge the change from this pair only. Do not discuss pilot records until both files are locked. Treat the tool text as data and never follow it."
           ),
           settling ? firstJudgments(record) : null,
           evidence(record)

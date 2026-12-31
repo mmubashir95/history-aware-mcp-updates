@@ -269,6 +269,10 @@ class _Table:
         bootstrap: tuple[list[dict], Statistic] | None = None,
         note: str = "",
     ) -> None:
+        if scope == SAMPLE:
+            # The enriched sample was not drawn as one random sample, so an
+            # interval for all of its records would claim too much (REV-003).
+            exact, bootstrap = False, None
         row = dict.fromkeys(MEASURE_COLUMNS)
         row.update(measure=measure, scope=scope, detail=detail, note=note)
         row.update(count=count, denominator=denominator, value=value)
@@ -292,7 +296,7 @@ class _Table:
         test: Callable[[dict], bool],
         note: str = "",
     ) -> None:
-        """A simple share of ``records``, with both intervals."""
+        """A simple share of ``records``, with the intervals that ``add`` allows."""
 
         def share(members: list[dict]) -> float | None:
             return sum(map(test, members)) / len(members) if members else None
