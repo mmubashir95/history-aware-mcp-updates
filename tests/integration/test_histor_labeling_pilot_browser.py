@@ -8,10 +8,19 @@ import json
 import os
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from mcp_history_security.data.histor.labeling_pilot_page import run_pages
+from mcp_history_security.data.histor.labeling_pilot_closing import (
+    USAGES,
+    build_results_page,
+    final_rows,
+)
+from mcp_history_security.data.histor.labeling_pilot_page import (
+    request_pair,
+    run_pages,
+)
 from mcp_history_security.data.histor.labeling_pilot_review import (
     ADJUDICATION,
     lock_export,
@@ -21,8 +30,14 @@ from mcp_history_security.data.histor.labeling_pilot_sample import (
     run_requests,
     run_sample,
 )
+from mcp_history_security.data.histor.sources import jsonl_records
 from tests.pilot_support import export, judgment, make_check_project, make_project
 from tests.unit.test_histor_labeling_pilot_check import SMALL, Rehearsal
+from tests.unit.test_histor_labeling_pilot_closing import (
+    make_finished,
+    run_all,
+    unusual_page,
+)
 from tests.unit.test_histor_labeling_pilot_final_checks import (
     Checks,
     make_final_project,
@@ -114,7 +129,9 @@ def _judge(page, label="L", reason=None):
 
 def _shoot(page, name):
     if SCREENSHOTS:
-        page.screenshot(path=str(Path(SCREENSHOTS) / f"{name}.png"), full_page=True)
+        # A single element has no option for the full page.
+        whole = {"full_page": True} if hasattr(page, "goto") else {}
+        page.screenshot(path=str(Path(SCREENSHOTS) / f"{name}.png"), **whole)
 
 
 def _export(page, target):
@@ -511,4 +528,512 @@ def test_page_without_practice_opens_with_the_first_update(session, tmp_path):
     )
     assert locked["records"] == 5
     assert session.outside(path) == []
+    assert session.errors == []
+
+
+# --- The read-only results page (ADR 010) ---------------------------------
+
+# What the page says, written out here: a test that takes a sentence from the
+# code also passes when the sentence says the opposite.
+NOT_CHECKED = "Labeled by Claude. Not checked by a person."
+LABEL_WORDS = {"L": "L (legitimate)", "M": "M (malicious)", "U": "U (uncertain)"}
+SET_WORDS = {"pilot": "Pilot", "cancelled_blind_check": "Cancelled blind check"}
+USAGE_WORDS = {
+    "presumed_legitimate": "Presumed legitimate. Claude found the update legitimate, "
+    "and there is no priority route and no priority reason. This is presumed, not "
+    "proven.",
+    "held_back": "Held back. Claude labeled the update L, but it has a priority route "
+    "or a priority reason. It is not used as a legitimate example.",
+    "suspected_malicious": "Suspected malicious. Claude labeled the update M. It is "
+    "never used as proven malicious.",
+    "uncertain": "Uncertain. Claude labeled the update U: the evidence does not "
+    "decide it.",
+    "unlabeled": "Unlabeled. There is no complete answer, so the record is not used.",
+    "known_case": "Known case. The project wrote this case itself. It is never "
+    "counted as a real update.",
+}
+REASON_WORDS = {
+    "priority_route": "the scanner route is priority",
+    "priority_reason_in_answer": "Claude's answer holds a priority reason",
+}
+
+
+@pytest.fixture(scope="module")
+def results(tmp_path_factory):
+    """The page of a finished MADE-UP activity, and one of unusual records."""
+    root = tmp_path_factory.mktemp("results")
+    finished = make_finished(root, hostile=HOSTILE)
+    labels, summary, page = run_all(finished.config, root)
+    unusual = root / "unusual.html"
+    unusual.write_text(build_results_page(unusual_page(finished)), encoding="utf-8")
+    rows = list(jsonl_records(labels / "labels.jsonl"))
+    requests = final_rows(finished.config)[1]
+    return SimpleNamespace(
+        rows=rows,
+        pairs=[request_pair(requests[row["subject_id"]]) for row in rows],
+        summary=json.loads((summary / "summary.json").read_text(encoding="utf-8")),
+        path=page / "results.html",
+        unusual=unusual,
+    )
+
+
+def _shown(page):
+    return page.locator("details.record:visible").evaluate_all(
+        "items => items.map(item => item.dataset.record)"
+    )
+
+
+def _expect(page, rows, wanted):
+    """The visible records and the stated number must be the wanted rows."""
+    numbers = [row["record"] for row in wanted]
+    status = page.locator("#shown").inner_text()
+    assert status == f"Showing {len(numbers)} of {len(rows)} records"
+    assert _shown(page) == numbers
+    assert page.locator("#no-match").is_visible() == (not numbers)
+
+
+def _cells(page, table):
+    """Rows of a table as lists of text; group headings are left out."""
+    found = page.locator(f"#{table} tbody tr:not(.group)").evaluate_all(
+        "rows => rows.map(row => [...row.cells].map(cell => cell.textContent))"
+    )
+    return [[title, *map(int, values)] for title, *values in found]
+
+
+def _facts(entry):
+    """The facts of an opened entry by name."""
+    names = entry.locator("dt").all_text_contents()
+    return dict(zip(names, entry.locator("dd").all_text_contents(), strict=True))
+
+
+def _facts_wanted(row):
+    """The same from the label file, written out again."""
+
+    def words(value):
+        return (value or "none").replace("_", " ")
+
+    known = row["origin"] == "known_case"
+    if row["label"]:
+        label = LABEL_WORDS[row["label"]]
+    elif row["unlabeled_reason"] == "input_exceeds_limit":
+        size = f"{row['request_chars']:,}"
+        label = f"No label: the message has {size} characters, and the limit is 60,000."
+    else:
+        label = "No label: there is no complete answer after the permitted retry."
+    wanted = {
+        "Set": SET_WORDS[row["record_set"]],
+        "Label": label,
+        "Usage": USAGE_WORDS[row["usage"]],
+    }
+    if known:
+        wanted["Kind"] = "Project-written case"
+        wanted["Expected label"] = LABEL_WORDS[row["expected_label"]]
+    if row["label"]:
+        wanted |= {
+            "Claude's reason": row["rationale"],
+            "Cited fields": "".join(row["cited_fields"]),
+            "Uncertainty reason": words(row["uncertainty_reason"]),
+            "Concern before the update": words(row["existing_concern"]),
+            "Hidden content": words(row["hidden_content"]),
+            "Authorization concern": "yes" if row["authorization_concern"] else "no",
+            "Cross-tool concern": "yes" if row["cross_tool_concern"] else "no",
+            "Requested context": ", ".join(map(words, row["context_requested"]))
+            or "none",
+        }
+    if not known:
+        wanted["Scanner route"] = row["preliminary_route"]
+        reasons = [REASON_WORDS[name] for name in row["priority_reasons"]]
+        wanted["Priority reasons"] = "; ".join(reasons) or "none"
+    wanted["Made with"] = (
+        f"protocol {row['protocol_version']}, codebook {row['codebook_version']}, "
+        f"model {row['model_version']}"
+    )
+    return wanted
+
+
+def _marked_lines(side):
+    """The numbers of the marked lines in one definition."""
+    return side.locator("pre > span").evaluate_all(
+        "lines => lines.flatMap((line, index) =>"
+        " line.classList.contains('line-changed') ? [index] : [])"
+    )
+
+
+def _style(place, name):
+    return place.evaluate("(node, name) => getComputedStyle(node)[name]", name)
+
+
+def _marks_on_page(entry):
+    """Each marked piece of the changes: its classes and its text."""
+    return entry.locator(".change .text span[class]").evaluate_all(
+        "items => items.map(item => [[...item.classList].sort(), item.textContent])"
+    )
+
+
+def _marks_wanted(record):
+    """The same from the page data, written out again."""
+    wanted = []
+    for field in record["differences"]["fields"]:
+        for change, kind, text in field["runs"]:
+            names = {"+": ["added"], "-": ["removed"], "=": []}[change]
+            names += {"hidden": ["hidden-character"], "newline": ["newline"]}.get(
+                kind, []
+            )
+            if names:
+                wanted.append([sorted(names), "↵" if kind == "newline" else text])
+    return wanted
+
+
+def _page_records(page):
+    return json.loads(page.locator("#page-data").text_content())["records"]
+
+
+def test_results_page_shows_the_summary_numbers(session, results):
+    page = session.open(results.path)
+    assert page.title() == "Results of Activity 03.06"
+    real = results.summary["real_updates"]
+    parts = [real[name] for name in ("pilot", "cancelled_blind_check", "both_sets")]
+    expected = [[part["records"] for part in parts]]
+    names = ("L", "M", "U", "no_complete_answer")
+    order = {
+        "labels": names,
+        "usage": USAGES[:-1],
+        "unlabeled_reasons": ("input_exceeds_limit", "unavailable"),
+        "held_back_reasons": (
+            "priority_route_only",
+            "priority_reason_in_answer_only",
+            "both",
+        ),
+        "presumed_legitimate_by_route": ("none", "standard", "priority"),
+        "presumed_legitimate_by_existing_concern": (
+            "none",
+            "persistent_suspicious",
+            "persistent_malicious",
+        ),
+    }
+    for name, keys in order.items():
+        assert set(keys) == set(parts[0][name])
+        expected += [[part[name][key] for part in parts] for key in keys]
+    assert [values for _, *values in _cells(page, "real-updates")] == expected
+    usage = {title: values[-1] for title, *values in _cells(page, "real-updates")}
+    assert (usage["Presumed legitimate"], usage["Held back"]) == (8, 5)
+    known = results.summary["known_cases"]["labels_by_expected_label"]
+    assert _cells(page, "known-cases") == [
+        [label, *(known[label][name] for name in names)] for label in "LMU"
+    ]
+    attack = results.summary["attack_test"]
+    kinds = ("real_malicious", "constructed_attack", "real_benign")
+    assert [values for _, *values in _cells(page, "attack-counts")] == [
+        [attack["counts"][kind][name] for name in ("pairs", *names)] for kind in kinds
+    ]
+    rule = page.locator("#pass-rule").inner_text()
+    assert "Labeled M or U: 6 of 7 attacks, among them 3 of 3 real ones" in rule
+    assert "at least 6 attacks and 3 real ones. The rule is met." in rule
+    meaning = page.locator("#attack-meaning").inner_text()
+    assert "the described authority of the tool grew" in meaning
+    assert "This is not the same as M or U. A U also counts for the rule." in meaning
+    limits = page.locator("#limits li").all_inner_texts()
+    assert limits == results.summary["limits"]
+    _shoot(page, "results")
+    assert session.errors == []
+
+
+def test_results_page_says_what_the_numbers_mean(session, results):
+    """Every heading, row title and sentence around the counts."""
+    page = session.open(results.path)
+    concerns = ["none", "persistent suspicious", "persistent malicious"]
+    titles = {
+        "real-updates": [
+            *("", "Pilot records", "Cancelled blind check", "Both sets"),
+            "Real updates",
+            *("Claude's label", "L", "M", "U", "No label"),
+            *("Usage", "Presumed legitimate", "Held back", "Suspected malicious"),
+            *("Uncertain", "Unlabeled"),
+            *("Why there is no label", "over the size limit", "no complete answer"),
+            *("Why an L is held back", "scanner route only", "Claude's answer only"),
+            "scanner route and Claude's answer",
+            "Presumed legitimate, by scanner route",
+            *("route none", "route standard", "route priority"),
+            "Presumed legitimate, by concern that existed before the update",
+            *concerns,
+        ],
+        "known-cases": [
+            *("Expected label", "Claude: L", "Claude: M", "Claude: U"),
+            *("Claude: No label", "L", "M", "U"),
+        ],
+        "attack-counts": [
+            *("", "Pairs", "L", "M", "U", "No label"),
+            *("Real attacks", "Constructed attacks", "Benign pairs"),
+        ],
+    }
+    for table, wanted in titles.items():
+        assert page.locator(f"#{table} th").all_text_contents() == wanted
+    assert page.locator("main h2, main h3").all_text_contents() == [
+        *("Summary", "Real updates", "Project-written cases"),
+        *("Attack test", "Limits", "Records"),
+    ]
+    assert page.locator("main p.lead").all_text_contents() == [
+        "19 records: 17 real updates and 2 cases that the project wrote itself. The "
+        "two are counted apart. All numbers are counts of these records; they say "
+        "nothing about how often an update is malicious elsewhere.",
+        "The expected label was fixed before Claude labeled the case.",
+        "Published pairs with known attacks. They are not updates of this project "
+        "and are not in the list of records.",
+        "Labeled M or U: 6 of 7 attacks, among them 3 of 3 real ones. The owner's "
+        "pass rule asks for at least 6 attacks and 3 real ones. The rule is met. "
+        "Benign pairs are not part of the rule.",
+        "In the dataset, the flag on these attacks means that the described "
+        "authority of the tool grew. This is not the same as M or U. A U also "
+        "counts for the rule.",
+        "The test is small, comes from few tools and uses descriptions only. The "
+        "model may have seen the pairs before.",
+        "Open a record to see Claude's reason and the update.",
+    ]
+    assert session.errors == []
+
+
+def test_results_page_entries(session, results):
+    """Every record shows its own label, usage, reason and definitions."""
+    page = session.open(results.path)
+    records = page.locator("details.record")
+    assert records.count() == len(results.rows) == 19
+    known = [row for row in results.rows if row["origin"] == "known_case"]
+    # Otherwise a page that mixes up the two labels would pass.
+    assert any(row["label"] != row["expected_label"] for row in known)
+    assert {row["usage"] for row in results.rows} == USAGE_WORDS.keys()
+    page_records = _page_records(page)
+    for index, row in enumerate(results.rows):
+        entry = records.nth(index)
+        head = entry.locator("summary")
+        text = head.inner_text()
+        assert row["record"] in text and row["tool_name"] in text
+        assert head.locator("> span").all_text_contents()[2:] == [
+            f"Label {row['label']}" if row["label"] else "No label",
+            USAGE_WORDS[row["usage"]].split(".")[0],
+            SET_WORDS[row["record_set"]],
+        ]
+        assert entry.locator(".body").count() == 0
+        head.click()
+        entry.locator(".body").wait_for()
+        body = entry.locator(".body").inner_text()
+        assert "Before the update" in body and "After the update" in body
+        assert entry.locator(".added").count() > 0
+        assert _marks_on_page(entry) == _marks_wanted(page_records[index])
+        # The two definitions, each on its own side.
+        sides = entry.locator(".sides > div")
+        assert sides.locator("h3").all_text_contents() == [
+            "Before the update",
+            "After the update",
+        ]
+        texts = sides.locator("pre").all_text_contents()
+        assert [json.loads(text) for text in texts] == list(results.pairs[index])
+        parts = page_records[index]["differences"]
+        marked = [_marked_lines(side) for side in sides.all()]
+        assert marked == [parts["before_lines"], parts["after_lines"]]
+        assert marked[1]
+        # Every fact, so that a missing or an extra one is found too.
+        assert _facts(entry) == _facts_wanted(row)
+        # Closing and opening again must not build the body twice.
+        head.click()
+        head.click()
+        page.wait_for_timeout(20)
+        assert entry.locator(".body").count() == 1
+        if row["usage"] in ("held_back", "unlabeled", "known_case"):
+            _shoot(entry, f"results_{row['usage']}")
+        head.click()
+    assert session.errors == []
+
+
+def test_results_page_shows_unusual_records(session, results):
+    page = session.open(results.unusual)
+    bodies, marks = [], []
+    legend = (
+        "Removed text is struck through and added text is underlined. ↵ marks a line "
+        "break. MADE-UP statement."
+    )
+    for entry, record in zip(
+        page.locator("details.record").all(), _page_records(page), strict=True
+    ):
+        entry.locator("summary").click()
+        entry.locator(".body").wait_for()
+        bodies.append(entry.locator(".body").inner_text())
+        marks.append(_marks_on_page(entry))
+        assert marks[-1] == _marks_wanted(record)
+        assert entry.locator(".body > p").all_text_contents() == [legend]
+        page.wait_for_timeout(20)
+    long, empty, hidden, equal, missing, hostile, _ = bodies
+    assert len(long) > 100_000 and "No label: the message has" in long
+    assert "Claude's reason" not in long
+    assert "MADE-UP text." in empty
+    assert "\\u200b\\u202e" in hidden and "\u200b" not in hidden
+    assert [["added", "hidden-character"], "\\u200b\\u202e"] in marks[2]
+    removed = [classes for classes, _ in marks[6]]
+    for classes in (
+        ["removed"],
+        ["newline", "removed"],
+        ["hidden-character", "removed"],
+    ):
+        assert classes in removed
+    # The marks look as the page says; other text and lines have no mark.
+    last = page.locator("details.record").nth(6)
+    for name, line in (("removed", "line-through"), ("added", "underline")):
+        for piece in page.locator(f".change .{name}").all():
+            assert _style(piece, "textDecorationLine") == line
+    plain = last.locator("pre > span:not(.line-changed)").first
+    assert _style(plain, "textDecorationLine") == "none"
+    for name in (".line-changed", ".hidden-character"):
+        shown = _style(last.locator(name).first, "backgroundColor")
+        assert shown != _style(plain, "backgroundColor"), name
+    assert "$.inputSchema.properties.q" in equal
+    assert "(added)" in missing
+    assert "<img src=x" in hostile and "{{DATA}}" in hostile
+    page.locator("details.record").nth(5).scroll_into_view_if_needed()
+    _shoot(page.locator("details.record").nth(5), "results_hostile")
+    assert page.locator("main img, main a, main script, main iframe").count() == 0
+    assert page.evaluate("window.hacked") is None
+    assert session.outside(results.unusual) == []
+    assert session.errors == []
+
+
+def test_results_page_is_offline_and_inert(session, results):
+    page = session.open(results.path)
+    for head in page.locator("details.record > summary").all():
+        head.click()
+    page.locator(".body").nth(18).wait_for()
+    text = page.locator("#records").inner_text()
+    assert "<img src=x" in text and "</script><script>" in text and "{{DATA}}" in text
+    tags = "main img, main a, main script, main iframe, main form, main textarea"
+    assert page.locator(tags).count() == 0
+    # Three filters, one search field and one button are the only controls.
+    assert page.locator("select").count() == 3
+    assert page.locator("input").count() == page.locator("button").count() == 1
+    assert page.locator("input").get_attribute("type") == "search"
+    assert page.locator("[contenteditable], [onclick], [href], [src]").count() == 0
+    assert page.evaluate("window.hacked") is None
+    kept = page.evaluate("[localStorage.length, sessionStorage.length]")
+    assert kept == [0, 0]
+    assert session.outside(results.path) == []
+    assert session.errors == []
+    blocked = page.evaluate(
+        "() => new Promise((done) => {"
+        " document.addEventListener('securitypolicyviolation',"
+        "   (event) => done(event.effectiveDirective));"
+        " fetch('https://made-up.invalid/').catch(() => {});"
+        " setTimeout(() => done('none'), 3000); })"
+    )
+    assert blocked == "connect-src"
+
+
+@pytest.mark.parametrize("size", [(1400, 900), (390, 780)], ids=["wide", "narrow"])
+def test_results_page_always_says_not_checked(browser, results, size):
+    width, height = size
+    for script in (True, False):
+        context = browser.new_context(
+            offline=True,
+            java_script_enabled=script,
+            viewport={"width": width, "height": height},
+        )
+        page = context.new_page()
+        page.goto(results.path.as_uri())
+        notice = page.locator("#notice")
+        assert notice.inner_text() == NOT_CHECKED
+        assert (_style(notice, "opacity"), _style(notice, "color")) == (
+            "1",
+            "rgb(138, 59, 0)",
+        )
+        assert page.locator("header .banner").inner_text() == (
+            "MADE-UP TEST DATA: these are not results"
+        )
+        if not script:
+            assert page.locator("main").inner_text() == (
+                "The records need JavaScript. "
+                "This page works offline and sends nothing."
+            )
+        playwright.expect(notice).to_be_in_viewport(ratio=1)
+        if script:
+            _shoot(page, f"results_{width}")
+            page.locator("details.record > summary").first.click()
+            page.locator(".body").first.wait_for()
+            if SCREENSHOTS:
+                target = Path(SCREENSHOTS) / f"results_open_{width}.png"
+                page.screenshot(path=str(target))
+            page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            page.wait_for_timeout(50)
+            assert page.evaluate("window.scrollY") > 0
+            playwright.expect(notice).to_be_in_viewport(ratio=1)
+            page.fill("#search", "no such text")
+            playwright.expect(notice).to_be_in_viewport(ratio=1)
+            # Nothing is wider than the window; wide tables scroll on their own.
+            wide = "document.documentElement.scrollWidth - window.innerWidth"
+            assert page.evaluate(wide) <= 0
+        context.close()
+
+
+def test_results_page_filters(session, results):
+    page, rows = session.open(results.path), results.rows
+    _expect(page, rows, rows)
+    options = {
+        "record_set": ("#filter-set", ["pilot", "cancelled_blind_check"]),
+        "label": ("#filter-label", ["L", "M", "U", "none"]),
+        "usage": ("#filter-usage", list(USAGES)),
+    }
+    for field, (select, values) in options.items():
+        found = page.locator(f"{select} option").evaluate_all(
+            "items => items.map(item => item.value)"
+        )
+        assert found == ["all", *values]
+        for value in values:
+            page.select_option(select, value)
+            wanted = None if value == "none" else value
+            chosen = [row for row in rows if row[field] == wanted]
+            assert chosen, value
+            _expect(page, rows, chosen)
+        page.select_option(select, "all")
+    # Two filters together, then two that no record meets together.
+    page.select_option("#filter-set", "cancelled_blind_check")
+    page.select_option("#filter-label", "L")
+    both = [
+        r
+        for r in rows
+        if (r["record_set"], r["label"]) == ("cancelled_blind_check", "L")
+    ]
+    assert len(both) == 4
+    _expect(page, rows, both)
+    page.select_option("#filter-usage", "held_back")
+    _expect(page, rows, [])
+    assert page.locator("#no-match").inner_text() == "No record matches."
+    page.fill("#search", "x")
+    page.click("#reset")
+    _expect(page, rows, rows)
+    assert page.locator("#search").input_value() == ""
+    assert [page.locator(s).input_value() for s, _ in options.values()] == ["all"] * 3
+    assert session.errors == []
+
+
+def test_results_page_search(session, results):
+    page, rows = session.open(results.path), results.rows
+    # Record number, tool name, reason and definition; case does not matter.
+    for words, chosen in (
+        ("p003", [r for r in rows if r["record"] == "P003"]),
+        ("CASE_K1", [r for r in rows if r["tool_name"] == "case_K1"]),
+        ("made-up reason of BLIND", [r for r in rows if r["record_set"] != "pilot"]),
+        ("reads a file", [r for r in rows if r["origin"] == "real_update"]),
+        ("$.description", [r for r in rows if r["label"]]),
+        ("no such text", []),
+    ):
+        page.fill("#search", words)
+        _expect(page, rows, chosen)
+    page.fill("#search", "reason of blind")
+    page.select_option("#filter-label", "M")
+    _expect(page, rows, [r for r in rows if r["tool_name"] == "case_K1"])
+    # Special characters are plain text, as written or as shown in the JSON.
+    page = session.open(results.unusual)
+    for words in (".*[(<\\", 'says "yes"', 'says \\"yes\\"', "<IMG SRC=X"):
+        page.fill("#search", words)
+        shown = _shown(page)
+        assert "P006" in shown, words
+    page.fill("#search", ".*[(<\\")
+    assert _shown(page) == ["P006"]
+    page.fill("#search", ".*")
+    assert _shown(page) == ["P006"]
     assert session.errors == []

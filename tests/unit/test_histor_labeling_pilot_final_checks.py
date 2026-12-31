@@ -126,9 +126,9 @@ def _mix():
     }
 
 
-def make_final_project(root: Path) -> SimpleNamespace:
+def make_final_project(root: Path, **overrides) -> SimpleNamespace:
     """The made-up check project with a dataset, a mix and a configuration."""
-    project = make_check_project(root / "base", check=SMALL)
+    project = make_check_project(root / "base", check=SMALL, **overrides)
     repo = project.repo
     dataset = root / "published.json"
     dataset.write_text(json.dumps(_pairs()), encoding="utf-8")

@@ -81,7 +81,9 @@ def evidence_row(stratum: str = "random_no_finding", **changes) -> dict:
         "material_exposure_ids": "[]",
         **dict.fromkeys(_WARDEN, 0),
         **dict.fromkeys(_SIGNAL[stratum], 1),
-        "preliminary_route": "none" if stratum == "random_no_finding" else "standard",
+        "preliminary_route": {"random_no_finding": "none", "priority": "priority"}.get(
+            stratum, "standard"
+        ),
         "hidden_change": "none",
         "hidden_modified_subtype": None,
         "classifier_state": "insufficient_coverage",

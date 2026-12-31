@@ -1,0 +1,41 @@
+# Activity 03.06 — assessment protocol v1.0 (Claude only, ADR 010).
+#
+# Differences from v0.3 (histor_llm_assessment_v0_3.yaml, unchanged): the
+# protocol version, the status and the codebook, which is v1.0.  The prompt,
+# fixtures, model, channel, effort and size limit are the same.  No record was
+# labeled under this version: the labels of Activity 03.06 were made under v0.3
+# and keep that name.  Paths are relative to the repository root.
+assessment:
+  protocol_version: v1.0
+  # Becomes FROZEN_20261231 when Activity 03.06 is closed, together with the
+  # status line of codebook v1.0.  Nothing else in this file changes then.
+  status: READY_TO_FREEZE
+  codebook_version: v1.0
+  assessor: claude
+  # One pinned model per protocol version.  An answer from another model stops
+  # the run; changing the model requires a new protocol version.
+  model_version: claude-fable-5-2
+  prompt_version: v0.2
+  prompt_path: configs/labeling/histor_llm_assessment_prompt_v0_2.md
+  prompt_sha256: 56b9b3d2feb981e88019917b1ff2abfa1c45c2a7705d4191bb90000c5e952662
+  # The same six project-written fixtures as v0.1 to v0.3.
+  fixtures_path: configs/labeling/histor_llm_assessment_protocol_fixtures.json
+  fixtures_sha256: 49f016821be76a1a59980847ef874da5aa27f03c15715639d528344379451e60
+  # Raw definitions are never cut.  A longer request is withheld and reported.
+  max_request_chars: 60000
+execution:
+  # One new subagent per request, started by the Workflow tool (ADR 009).  The
+  # channel cannot set an output limit or a number of transport retries.
+  channel: claude_code_workflow_subagent
+  effort: high
+  max_parallel: 5
+  model_fallback: false
+inputs:
+  # Accepted Activity 03.04 canonical evidence dataset (r2-20261209).
+  evidence_sha256: b753c7cdd6d2fa668979e6292404dc3d3eb1433ce212be31f71c7f4732fb291b
+trial:
+  # Carried over because the accepted loader requires this section.  It is not
+  # used.
+  partition: train
+  sample_size: 12
+  seed: 20261229

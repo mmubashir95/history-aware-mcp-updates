@@ -1,0 +1,127 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2329;
+  --muted: #57616b;
+  --line: #cfd6dc;
+  --soft: #f3f5f7;
+  --accent: #1f5f8b;
+  --add: #d9f2dd;
+  --del: #fbdcdc;
+  --mark: #ffe08a;
+  --warn: #8a3b00;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  align-items: baseline;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+h1 { margin: 0; font-size: 17px; }
+#notice { margin: 0; color: var(--warn); font-weight: 600; }
+.banner {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--warn);
+  font-weight: 600;
+}
+main { max-width: 1180px; margin: 0 auto; padding: 8px 20px 60px; }
+section { margin: 0 0 30px; }
+h2 { margin: 22px 0 6px; font-size: 20px; }
+h3 { margin: 20px 0 6px; font-size: 15px; }
+p { margin: 6px 0; }
+.lead { max-width: 75ch; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; margin: 6px 0; }
+td, th {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-size: 14px;
+}
+thead th { background: var(--soft); }
+tbody th { font-weight: 400; }
+tr.group th { font-weight: 600; background: var(--soft); }
+td.number { text-align: right; font-variant-numeric: tabular-nums; }
+ul.limits { max-width: 85ch; margin: 6px 0; padding-left: 20px; }
+ul.limits li { margin: 4px 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 10px 0; }
+.filters label { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
+.filters .wide { flex: 1 1 240px; }
+select, input, button { font: inherit; color: var(--ink); }
+select, input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: #fff;
+}
+button {
+  padding: 5px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--accent);
+  cursor: pointer;
+}
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 1px; }
+details.record { border: 1px solid var(--line); border-radius: 4px; margin: 6px 0; }
+details.record > summary {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 78px 170px 160px;
+  gap: 4px 12px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+details.record[open] > summary { border-bottom: 1px solid var(--line); background: var(--soft); }
+summary .number { font-weight: 600; }
+summary .number::before { content: "▸ "; color: var(--accent); }
+[open] > summary .number::before { content: "▾ "; }
+.name, .path { font: 600 13px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.label { font-weight: 600; }
+.body { padding: 6px 14px 16px; }
+dl { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 14px; margin: 8px 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.reason { white-space: pre-wrap; }
+pre, .text {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--soft);
+  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.change { margin: 12px 0; }
+.added { background: var(--add); text-decoration: underline; }
+.removed { background: var(--del); text-decoration: line-through; }
+.hidden-character { border: 1px solid #b07a00; border-radius: 3px; background: var(--mark); }
+.newline { color: var(--muted); }
+.line-changed { background: var(--mark); }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 760px) {
+  header, main { padding-left: 12px; padding-right: 12px; }
+  .sides, dl { grid-template-columns: minmax(0, 1fr); }
+  dt { margin-top: 6px; }
+  details.record > summary { grid-template-columns: 74px minmax(0, 1fr); }
+  details.record > summary > :nth-child(n + 3) { grid-column: 2; }
+  .filters label { flex: 1 1 100%; }
+}

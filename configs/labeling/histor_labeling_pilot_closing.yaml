@@ -1,0 +1,61 @@
+# Activity 03.06 — closing stages: final label file, summary and results page
+# (ADR 010; reports/implementation/histor_labeling_pilot_closing_plan.md).
+#
+# Everything that is not named here comes from base_config.  Paths are relative
+# to the repository root.  A missing or changed pinned file stops a stage.
+#
+# Codebook v1.0 and protocol v1.0 are not pinned: the labels were made under
+# codebook v0.5 and protocol v0.3, so freezing v1.0 later changes nothing here.
+activity: histor_labeling_pilot
+base_config:
+  path: configs/labeling/histor_labeling_pilot_final_checks.yaml
+  sha256: aef04057bdb7f90c4fe6776e263a15374265e6091fe9bbfc678668d82f25558c
+closing_exposure_register:
+  # Entries of the training records among the 12 updates.  The pilot register
+  # itself is pinned by finished stages and stays unchanged.
+  path: configs/labeling/histor_labeling_pilot_closing_exposure_register.csv
+  sha256: 22ab825a4755544aad56288c84f4405f794e6e6de195f1539a6929a84f3c2764
+finished:
+  # Folders of the finished runs, each with its pinned files.
+  sample:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-sample-r4-20261230
+    files:
+      manifest.json: 29aaf801ffb3475148db955bba043bdbbbc9e768763ddcec3c24e0a3e9a7cda1
+  pilot_requests:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-claude-requests-r1-20261231
+    files:
+      manifest.json: 6a873c609a49e27347abbebbe461f6614f04a5aedff7f8f5d180a248c3543671
+  pilot_run:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-claude-run-r1-20261231
+    files:
+      run.json: 2c5161a062238848b94e9f6a64dc7feaa3875544709dbaa85c0fa7333ccb225b
+      responses-1.jsonl: 2b9a2e047b02c3c3d44d5128c506041c2831c259606c2f8cc1ddbea9dc65b00a
+      ingest-1/assessments.parquet: 0fdd8f518a889c63352fd219f7bf501857eeb65ad0f6db49ae9be1cf068dad08
+  blind_selection:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-blind-selection-r2-20261231
+    files:
+      manifest.json: 0e930ed03718cf599ec75487815519b2ad0c848ea1cb5fefc43d1a55b9150a41
+  blind_requests:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-blind-requests-r2-20261231
+    files:
+      manifest.json: 400cc5ed42e208f491ae68953cb9e9fa56cb7f945e59a43a029d6117d162342f
+  blind_run:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-blind-run-r2-20261231
+    files:
+      run.json: b2a495c7d9efe02cec2c3dfa5c0628f18d41a5f01107ebd891a853533c1fe050
+      responses-1.jsonl: 8367825cdd270bc1449c28cfa21df00423c4dfe6abb6252664aacc5c8a491bad
+      ingest-1/assessments.parquet: 9b1f614276cf0fcbad76404c9b47ffab49c85e3e6ebccdfe64ab5e248970fa95
+  outside_requests:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-outside-requests-r2-20261231
+    files:
+      manifest.json: 9813e4ac30024d0d7469803d55ef8d6c4ed39acc2132e521174904952881aa97
+  outside_run:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-outside-run-r2-20261231
+    files:
+      run.json: e444eab8ee3460ad983ce40e832bb3c768c27e45f58c801f35b6df84938040f0
+      responses-1.jsonl: ae7bd4c20e161bedaae5bf68d4674c40ca3c471b3ee7a27e984e8635b615bc02
+      ingest-1/assessments.parquet: 87396cfed55d54b66ff6dfed9a62d9cb9cac86faf16ad924bc38e73d572f8028
+  outside_results:
+    path: data/interim/histor/labeling_pilot/outside-results-r2-20261231
+    files:
+      manifest.json: 13dfa320dfba8ddbac1c5049faf2b55628e244b69b741dccf43f38ea5d2f8494
