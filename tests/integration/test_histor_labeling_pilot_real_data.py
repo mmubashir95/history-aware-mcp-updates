@@ -168,8 +168,11 @@ def test_inclusion_probabilities(sample):
 
 
 def test_exposure_register_matches_the_sample(sample):
-    proposed = SAMPLE / "exposure_register_proposed.csv"
-    assert sha256_file(REGISTER) == sha256_file(proposed)
+    # The owner approved the proposed entries; only their status changed.
+    proposed = (SAMPLE / "exposure_register_proposed.csv").read_bytes()
+    old, new = b"PROPOSED_PENDING_OWNER", b"APPROVED_BY_OWNER_20261231"
+    assert proposed.count(old) == 109
+    assert REGISTER.read_bytes() == proposed.replace(old, new)
     with REGISTER.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         rows = list(reader)

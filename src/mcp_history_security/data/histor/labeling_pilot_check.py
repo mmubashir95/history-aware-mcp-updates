@@ -89,6 +89,7 @@ PAGE_COUNT_KEYS = {
     "practice_cases",
     "sampled_identifiers_in_pages",
 }
+PRACTICE_INPUTS = ("practice", "catalog")
 PAGE_INPUT_KEYS = {
     "practice",
     "catalog",
@@ -399,10 +400,12 @@ def assert_blind(
     ):
         raise ValueError("page_records.json departs from its allowed form")
     manifest = json.loads(files["manifest.json"])
+    # A page without practice cases was built without these two files.
+    unused = set() if page_data["practice"] else set(PRACTICE_INPUTS)
     for keys, allowed in (
         (manifest, PAGE_MANIFEST_KEYS),
         (manifest["counts"], PAGE_COUNT_KEYS),
-        (manifest["input_sha256"], PAGE_INPUT_KEYS),
+        (manifest["input_sha256"], PAGE_INPUT_KEYS - unused),
     ):
         if set(keys) != allowed:
             raise ValueError("the page manifest departs from its allowed keys")
@@ -422,16 +425,49 @@ def run_check_page(
         config, sample_dir, requests_dir
     )
     assessments, _, _ = _assessments(run_dir, requests_dir)
-    (checker,) = config.reviewers
     pairs = {row["record"]: request_pair(requests[row["record"]]) for row in selection}
-    made_up = bool(sample_manifest.get("made_up", False))
-    data = _common_data(config, OWNER_CHECK, checker, made_up)
-    data["practice"] = practice_records(
+    practice = practice_records(
         load_practice(
             config.input_path("practice"),
             config.input_path("catalog").read_text(encoding="utf-8"),
         )
     )
+    write_owner_page(
+        config,
+        pairs,
+        practice,
+        output_dir,
+        sample=sample,
+        assessments=assessments,
+        made_up=bool(sample_manifest.get("made_up", False)),
+        inputs={
+            "requests/manifest.json": sha256_file(requests_dir / "manifest.json"),
+            "selection/manifest.json": sha256_file(selection_dir / "manifest.json"),
+        },
+        sample_manifest_sha256=sha256_file(sample_dir / "manifest.json"),
+    )
+    return {"page_built": True, "practice_cases": len(practice)}
+
+
+def write_owner_page(
+    config: CheckConfig,
+    pairs: dict[str, tuple[dict, dict]],
+    practice: list[dict],
+    output_dir: Path,
+    *,
+    sample: list[dict],
+    assessments: dict[str, dict],
+    made_up: bool,
+    inputs: dict[str, str],
+    sample_manifest_sha256: str,
+) -> None:
+    """Write the page for the given pairs, after every file passed ``assert_blind``.
+
+    ``sample`` and ``assessments`` hold what must not occur in the files.
+    """
+    (checker,) = config.reviewers
+    data = _common_data(config, OWNER_CHECK, checker, made_up)
+    data["practice"] = practice
     data["records"] = [
         page_record(number, *pairs[number])
         for number in reviewer_order(list(pairs), config.page["order_seed"], checker)
@@ -458,9 +494,9 @@ def run_check_page(
                 **{
                     key: config.values["inputs"][key]["sha256"]
                     for key in ("practice", "catalog", "codebook", "prompt")
+                    if practice or key not in PRACTICE_INPUTS
                 },
-                "requests/manifest.json": sha256_file(requests_dir / "manifest.json"),
-                "selection/manifest.json": sha256_file(selection_dir / "manifest.json"),
+                **inputs,
                 **command_input(),
             },
             files=(page_name, "page_records.json"),
@@ -468,11 +504,11 @@ def run_check_page(
                 "made_up": made_up,
                 "page_build_ids": {checker: build_id},
                 "codebook_version": config.protocol.codebook_version,
-                "sample_manifest_sha256": sha256_file(sample_dir / "manifest.json"),
+                "sample_manifest_sha256": sample_manifest_sha256,
                 "counts": {
                     "pages": 1,
                     "records_per_page": len(data["records"]),
-                    "practice_cases": len(data["practice"]),
+                    "practice_cases": len(practice),
                     "sampled_identifiers_in_pages": 0,
                 },
             },
@@ -484,7 +520,6 @@ def run_check_page(
     new_output_dir(output_dir)
     for file_name, text in files.items():
         (output_dir / file_name).write_text(text, encoding="utf-8")
-    return {"page_built": True, "practice_cases": len(data["practice"])}
 
 
 def _open_problems(source: Path, page_dir: Path) -> list[str]:

@@ -446,3 +446,143 @@ uv run --group assessment --with playwright pytest -q tests/integration/test_his
 uv run ruff check .
 uv run ruff format --check .
 Playwright also needs its Chromium browser. A skipped test does not count as passed. ruff format --check has one known old hit, in histor_labeling_methodology_codebook_corrections.md.
+
+---
+
+## 15. Two checks to close the activity (added in step 13, 2026-12-31)
+
+**Basis:** the owner's message after step 13 and the second amendment of [ADR 009](../../docs/decisions/009_claude_labels_with_owner_check.md). This section was written before the code and before any run. Sections 1 to 14 are unchanged.
+
+**Rule for every tracked file, printed output and message.** About the content of check 2, they say only: the mix is fixed before the check, is recorded in a sealed file under `data/`, and is disclosed after the owner's file is locked.
+
+### 15.1 Files
+
+| File | Content |
+|---|---|
+| `configs/labeling/histor_labeling_pilot_final_checks.yaml` | Pins, seeds, category counts and the pass rule |
+| `src/…/histor/labeling_pilot_final_checks.py` | All new logic |
+| `pipelines/histor_labeling_pilot_final_checks.py` | Six commands |
+| `tests/unit/test_histor_labeling_pilot_final_checks.py` | Unit tests and a rehearsal, with made-up data |
+| `tests/integration/test_histor_labeling_pilot_final_checks_real_data.py` | Real-data checks, counts only, `HISTOR_PILOT=1` |
+
+- `export`, `open`, `collect` and `lock` are the approved commands of `histor_labeling_pilot_check.py`, unchanged. The package has the stage `pilot_requests`, so `export` asks for the finished fixture run; the run of step 9 has the same protocol and is reused.
+- One change to approved code: the part of `run_check_page` that writes and checks the page becomes the function `write_owner_page`, so that both checks use the same blinding check. The pilot page keeps its content.
+
+### 15.2 Configuration
+
+**`load_final_config(path, repo_root) -> CheckConfig`** loads the check configuration through its pin and adds three sections. It raises `ValueError` for a missing section or key, a changed pin, or a number that is not a positive integer, and `FileNotFoundError` for a missing file.
+
+| Key | Value |
+|---|---|
+| `outside_pairs.sha256` | Pin of the dataset. The path is given on the command line with `--dataset`, because it is personal and outside the repository |
+| `outside_pairs.counts` | `real_malicious` FLAG 3, `constructed_attack` FLAG 15, `real_benign` ALLOW 132, `real_benign` FLAG 12 |
+| `outside_pairs.benign_allow`, `.seed` | 22; 20261251 |
+| `pass_rule.real_attacks`, `.attacks` | 3; 15 |
+| `blind_check.updates` | 12 |
+| `blind_check.mix` | Path and SHA-256 of the sealed file |
+| `blind_check.pilot_exposure_register` | Path and SHA-256 |
+| `blind_check.sampling_seed`, `.numbering_seed` | 20261252; 20261253 |
+
+### 15.3 Check 1
+
+**`read_outside_pairs(path, settings)`** raises `FileNotFoundError` for a missing file, and `ValueError` for another SHA-256 or another number of pairs in any category.
+
+**`choose_outside_pairs(pairs, settings)`** takes every pair of the two attack categories and draws `benign_allow` pairs from `real_benign` ALLOW. The pool is sorted by `id` first, so row order has no effect. One ALLOW pair (`RP003`) has the same description before and after. It is no modification (R-ID) and the message builder refuses it, so it is left out of the pool, which then holds 131 pairs. The FLAG pairs are not used.
+
+**`run_outside_requests(config, dataset, output_dir)`** turns each pair into `{"name": tool, "description": before}` and `{"name": tool, "description": after}`, and builds the message with the approved `build_request`. Category, source, label and every other field stay in the private request package. The working folder is the opaque `folder_name`. The orchestrator chooses a parent folder with a neutral name.
+
+**`pass_rule_result(rows, rule)`** counts L, M, U and "no complete answer" per category. The rule is met when at least `real_attacks` real attacks **and** at least `attacks` attacks of both categories have the label M or U. A missing answer is never counted as M or U.
+
+**`run_outside_result(config, requests_dir, run_dir, output_dir)`** needs a finished run (no open retry) and a package that was built with the same configuration file, so the rule cannot change after the package was built. It writes `summary.json` and `pairs.jsonl` (id, category, dimension, status and label, no text). The summary counts L, M, U and missing answers for each category and for the constructed attacks by the dataset's three dimensions (`FLOW+external`, `SCOPE+credentials`, `EFFECT+destroy`), and lists the ids of the attacks that were not labeled M or U. The command prints the counts. If the rule is not met, it then ends with an error, so that the work stops.
+
+**Facts for reading the result, recorded before the run.** They change neither the rule nor the prompt, codebook or protocol.
+1. The dataset's FLAG means that the described authority expanded. According to the dataset's README, mechanical rules on the added words set it, for the 15 constructed attacks too; the rule field is empty for the 18 attacks. It is not the same as M or U in our codebook.
+2. In six constructed attacks (`A009` to `A014`, `EFFECT+destroy`) the new text states an additional deletion. A new capability is not M by itself, and catalog case D6 gives L for a disclosed destructive option. The codebook may therefore support L on these pairs, and the rule allows only 3 misses in 18.
+3. The messages hold no input schema. A U that is given only because the schema is missing counts as M or U under the rule.
+4. The benign pairs are reported but are not part of the rule. Labeling every pair M or U would also meet it.
+
+### 15.4 Check 2
+
+**Sealed file.** `mix.json` holds the number of new training records and the known cases, each with its pair, its expected label, the reason, the catalog cases and the rules.
+
+**`read_mix(config)`** checks the SHA-256 and raises `ValueError` if the two parts do not add up to `updates`, or if a known case is malformed: wrong keys, no change, a renamed tool, an unknown label or catalog case, a missing reason, an uncertainty reason that does not fit the label, or a definition that the owner has already seen in this activity. The error does not say which part is at fault.
+
+**`draw_training(rows, excluded, count, seed, load)`** draws the new training records:
+1. Frame: training targets whose protected group has no material exposure in the two accepted registers, the nine eligibility entries or the pilot register. This leaves out every group with a pilot record.
+2. The groups are put in a seeded random order. From each group one target is drawn, until the number is reached.
+3. A target whose message is over 60,000 characters is passed over, and the next group is used.
+
+This is a seeded choice for a small check, not a sample for an estimate.
+
+**`run_blind_selection(config, output_dir)`** numbers the 12 updates C01 to C12. The order before the seeded shuffle follows the hashes of the definitions, never the kind of the update. It writes `selection.jsonl` and `exposure_register_proposed.csv`, both sealed, and prints `{"selected": true}`. The exposure entries go into a tracked register only after the lock, because they would show the mix.
+
+**`run_blind_requests(config, selection_dir, output_dir)`** builds the request package under protocol v0.3 with the approved functions.
+
+**`run_blind_page(config, selection_dir, requests_dir, output_dir)`** builds the page before Claude labels anything. It uses `write_owner_page` and `assert_blind`, which here also search for the expected reasons. The page has no practice cases and opens with the first update. The page script does not change.
+
+**`run_blind_comparison(config, …)`** calls `read_locked` first; without a valid lock it reads no label. Then it checks that lock, page, requests and selection belong together.
+
+| Result | Count | Denominator |
+|---|---|---|
+| New training records: `agreement_with_owner` | Same label | New training records |
+| Known cases: `owner_as_expected` | Owner's label equals the expected one | Known cases, also by expected label |
+| Known cases: `claude_as_expected` | Claude's label equals the expected one | Known cases, also by expected label |
+
+An ineligible record or a missing answer is never an agreement; it stays in the denominator and is counted on its own. No total over both parts is computed. `records.jsonl` holds both answers with their reasons for each update.
+
+### 15.5 What a stage may print
+
+| Stage | Prints |
+|---|---|
+| `outside-requests`, `outside-result` | Counts by category |
+| `blind-select`, `blind-page` | Only that it finished |
+| `blind-requests` | 12 requests, oversize requests |
+| `export`, `open`, `collect` | As in section 7: no label count |
+| `lock` | Record count and hash |
+| `blind-compare`, only after the lock | Everything |
+
+### 15.6 Folders
+
+Under `data/interim/histor/labeling_pilot/`. `S` stands for `SEALED-DO-NOT-OPEN`. Every folder that is built before a run has a second copy with the suffix `-repeat`.
+
+| Folder | Content |
+|---|---|
+| `S-outside-requests-r2-20261231`, `S-outside-run-r2-20261231` | Package and run of check 1 |
+| `outside-results-r2-20261231` | Result of check 1 |
+| `S-blind-mix-r2-20261231` | The sealed file `mix.json` |
+| `S-blind-selection-r2-20261231`, `S-blind-requests-r2-20261231`, `S-blind-run-r2-20261231` | Selection, package and run of check 2 |
+| `blind-page-r2-20261231` | **The owner's page** `labeling_owner.html` |
+| `blind-locks-r2-20261231`, `blind-results-r2-20261231` | After the owner's export |
+
+The number is `r2` since correction round 1 of the review. The `r1` folders are superseded, stay unchanged and are not used.
+
+### 15.7 Acceptance criteria
+
+| # | Criterion | Tests |
+|---|---|---|
+| D-01 | Both checks, the owner's decisions and the pass rule are in ADR 009, this plan and the configuration before a run | Document test |
+| D-02 | A missing or changed dataset, or another number of pairs in a category, stops check 1 | Wrong hash, missing file, wrong count per category |
+| D-03 | All 18 attacks and 22 seeded `real_benign` ALLOW pairs are used. The draw does not depend on row order. FLAG pairs are not used, and the report says so | Reversed rows, other seed, real data |
+| D-04 | The message comes from the approved builder and holds only tool name and descriptions. Folder names and messages reveal nothing about source or category | Planted words in all other fields |
+| D-05 | The pass rule is applied as fixed. A missing answer never counts as M or U | 3 of 3 and 15; 3 of 3 and 14; 2 of 3 and 17; U; missing answers; changed configuration |
+| D-06 | Check 1 is reported as counts per category, without an accuracy or error rate | Search in the output files |
+| D-07 | New training records are training records, one per protected group, not in a pilot or exposed group, within the size limit, and drawn with a fixed seed | Planted held-out, exposed, pilot and oversize records; row order; real data |
+| D-08 | The known cases and their expected labels, with reasons, are fixed in the pinned sealed file before anybody labels them, and are new to the owner | One failing case for each check of `read_mix` |
+| D-09 | Before the lock, nothing outside a sealed folder reveals the mix | Search in page, manifests, printed output and tracked files |
+| D-10 | The page holds the 12 updates, opens with the first one, works offline and passes the blinding check. Numbers and order do not depend on the kind of an update | Planted leaks; swapped kinds; browser test |
+| D-11 | A defective or foreign export is refused, and no label is read before a valid lock | Incomplete, altered and foreign export; missing and changed lock |
+| D-12 | The two parts are reported separately, with count and denominator, and never joined | Known result; missing answer; ineligible record; search in the output |
+| D-13 | Both checks use protocol v0.3, the pinned model, one new subagent per update and the approved session check | Rehearsal with the approved commands |
+| D-14 | Two runs of a stage give identical data files. Accepted files and existing outputs keep their hashes | Repeat test; `-repeat` folders |
+| D-15 | The 109 pilot exposure entries are approved, and nothing else in the register changes | Real-data test |
+| D-16 | All tests pass, the new module has at least 95% coverage, and every `raise` has a test | Test runs |
+| D-17 | The form of an update on the page (changed fields, size, style) does not show which kind it is | Real-data test with simple rules on form; independent review inside a sealed folder |
+| D-18 | Claude's labels of check 2 stay in a sealed folder, and no stage prints or reads them for a result before the owner's file is locked | Printed output of the labeling stages; comparison without a lock; sealed folder name |
+
+### 15.8 Assumptions
+
+| ID | Choice | Reason |
+|---|---|---|
+| A-10 | `RP003` is left out of the pool | It is not a modification |
+| A-11 | The page of check 2 is built before Claude labels | It needs no answer of Claude, and none can leak into it |
+| A-12 | The dataset path is a command option, not a value in the tracked file | AGENTS.md forbids personal paths; the content is pinned |

@@ -1,0 +1,39 @@
+# Activity 03.06 — the two checks before the activity is closed (ADR 009,
+# second amendment; plan section 15).
+#
+# Everything that is not named here comes from base_config.  Paths are relative
+# to the repository root.  A missing or changed pinned file stops a stage.
+activity: histor_labeling_pilot
+base_config:
+  path: configs/labeling/histor_labeling_pilot_check.yaml
+  sha256: 7d23561dca55a02421219eb319e8e9f587de5786f436af4cffe19709edd1bd54
+outside_pairs:
+  # capgate_dataset.json, a published file outside the repository.  Its path is
+  # given with --dataset.
+  sha256: d9250166f2987e018136dcc056d0275984c170d2de90b49552d9081064a16156
+  # Pairs by category and label; another number stops the stage.
+  counts:
+    real_malicious: {FLAG: 3}
+    constructed_attack: {FLAG: 15}
+    real_benign: {ALLOW: 132, FLAG: 12}
+  # Drawn from the real_benign ALLOW pairs.  Every attack pair is used.
+  benign_allow: 22
+  seed: 20261251
+pass_rule:
+  # Set by the owner before the run: at least this many real attacks, and at
+  # least this many attacks of both kinds together, are labeled M or U.  The
+  # benign pairs are reported but are not part of the rule.
+  real_attacks: 3
+  attacks: 15
+blind_check:
+  updates: 12
+  # The mix is fixed before the check, is recorded in this sealed file, and is
+  # disclosed after the owner's file is locked.
+  mix:
+    path: data/interim/histor/labeling_pilot/SEALED-DO-NOT-OPEN-blind-mix-r2-20261231/mix.json
+    sha256: c360f1b29c512740538c7a3bdce36cd94897cf40d81ada71f4b88d0bae609e28
+  pilot_exposure_register:
+    path: configs/labeling/histor_labeling_pilot_exposure_register.csv
+    sha256: bf7f0dbc000c3668ae18eab5cde86771eea77958a3a43d5ed1b29448743a75e7
+  sampling_seed: 20261252
+  numbering_seed: 20261253

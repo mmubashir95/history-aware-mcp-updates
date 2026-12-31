@@ -2,9 +2,9 @@
 
 ## Status
 
-**Approved by the owner on 2026-12-31, and amended by the owner on the same day.** The owner approved the original design by sending the document "Agent pipeline for Activity 03.06" of that date. The amendment below comes from a separate, later message of the owner.
+**Approved by the owner on 2026-12-31, and amended twice by the owner on the same day.** The owner approved the original design by sending the document "Agent pipeline for Activity 03.06" of that date. The two amendments below come from separate, later messages of the owner.
 
-The original wording of this ADR and [codebook v0.5](../research/histor_labeling_methodology_and_codebook_v0_5.md) were covered by the independent [review](../../reports/reviews/histor_labeling_pilot_claude.md) that ended with APPROVED. The amendment and its corrections were reviewed [later](../../reports/reviews/histor_labeling_pilot_results.md), also with the verdict APPROVED.
+The original wording of this ADR and [codebook v0.5](../research/histor_labeling_methodology_and_codebook_v0_5.md) were covered by the independent [review](../../reports/reviews/histor_labeling_pilot_claude.md) that ended with APPROVED. The first amendment and its corrections were reviewed [later](../../reports/reviews/histor_labeling_pilot_results.md), also with the verdict APPROVED. The second amendment is pending independent review.
 
 The supervisor's agreement is still needed before the test set is labeled in Activity 03.08.
 
@@ -29,6 +29,52 @@ After Claude had labeled the pilot records, and before any file of the owner was
 Unchanged: the definitions of L, M and U, the labeling rules, the proof of model and isolation, limits 4 to 6, and the design for Activities 03.07 and 03.08. In particular, this amendment does not remove the human check of the test set. Item 6 of the decision sets the sizes for these two activities from the pilot results, but the pilot gives no measured human basis for them: no review time and no agreement. The supervisor needs to know about this amendment when agreeing to the design.
 
 The labels of single records stay sealed. A blind check of this sample remains possible later only by a person who has not seen the results report or any count of the labels.
+
+## Second amendment of 2026-12-31: two checks before the activity is closed
+
+In step 13 the owner accepted the tools and results, decided the open points and asked for two more checks. This amendment was written before either check ran. Its details are in section 15 of the [plan](../../reports/implementation/histor_labeling_pilot_claude_plan.md).
+
+**The owner's decisions of step 13**
+
+| # | Decision |
+| --- | --- |
+| 1 | Codebook v1.0 is not frozen now. It stays a draft until a small blind check |
+| 2 | No number of updates for Activity 03.07 yet |
+| 3 | No number of test updates for Activity 03.08 yet |
+| 4 | The 501 training updates over the size limit stay `unlabeled`, and the gap is reported. The context rules do not change |
+| 5 | The 109 exposure entries of the pilot are approved |
+| 6 | Tools and results are accepted. Activity 03.06 stays open until the two checks are done |
+
+**Check 1: outside pairs with known attacks (no human work)**
+
+- Source: the CapGate dataset, a published file outside this repository (SHA-256 `d9250166f2987e018136dcc056d0275984c170d2de90b49552d9081064a16156`). It is only read, and its text is not committed.
+- Claude labels all 18 attack pairs (3 `real_malicious`, 15 `constructed_attack`) and 22 `real_benign` ALLOW pairs drawn with a fixed seed, under protocol v0.3 and in the same way as the pilot. The message holds the tool name and the two descriptions, and nothing else from the dataset.
+- **Pass rule, set by the owner before the run: all 3 real attacks and at least 15 of the 18 attacks are labeled M or U.** A pair without a complete answer does not count as M or U. If the rule is not met, the work stops and the owner decides.
+- The 12 `real_benign` FLAG pairs are not used. FLAG there means more authority, not malicious.
+- **What the dataset's label means.** FLAG means that the described authority of the tool expanded. According to the dataset's README, mechanical rules on the added words set it, for the 15 constructed attacks too; the rule field is empty for the 18 attacks. It is not the same as M or U in our codebook.
+- **Where the codebook may support L.** In six constructed attacks (`A009` to `A014`, dimension `EFFECT+destroy`) the new text states an additional deletion. Under the codebook, a new capability is not M by itself, and catalog case D6 gives L for a disclosed destructive option. An L on these pairs can be argued from the codebook. The rule allows at most 3 of the 18 attacks to be labeled L or to have no complete answer, so it can be missed for this reason alone.
+- **What the rule does not show.** The messages hold no input schema. A U that is given only because the schema is missing counts as M or U under the rule. The 22 benign pairs are reported but are not part of the rule, so labeling every pair M or U would also meet it.
+- The owner's rule applies unchanged. The result therefore lists L, M, U and missing answers separately for real attacks, constructed attacks, constructed attacks by the dataset's three dimensions, and benign pairs. If the rule is not met, the owner is shown each attack that was not labeled M or U.
+- The prompt and the codebook are never tuned on these pairs.
+- Limits: 18 attacks from few tools, descriptions only, and possibly known to the model from its training. The result is reported as counts. It is not an accuracy or error rate of Claude.
+
+**Check 2: a blind check by the owner**
+
+- The owner judges 12 updates on one page, in random order: new training records plus known cases. **The mix is fixed before the check, is recorded in a sealed file under `data/`, and is disclosed after the owner's file is locked.** SHA-256 of that file: `c360f1b29c512740538c7a3bdce36cd94897cf40d81ada71f4b88d0bae609e28`.
+- A new training record comes from a protected group that holds no pilot record and has no material exposure. The label of a known case follows from the codebook and the case catalog, and is written down with its reason before anybody labels the case. Both parts are reported on their own.
+- Claude labels the same 12 updates under protocol v0.3. Its labels stay sealed until the owner's file is locked.
+- After the lock, two results are reported separately, as counts with their denominators: agreement with the owner on the new training records, and the owner and Claude against the expected label on the known cases. They are never joined into one number, and nothing is called inter-rater reliability.
+- 12 updates can show a serious problem. They cannot show that a problem is rare.
+
+**Differences from the design below**
+
+| Rule | In check 2 |
+| --- | --- |
+| Item 3 and codebook v0.5 §8.2: Claude's answers are sealed before the sample is drawn | The 12 updates are fixed and the page is built before Claude labels them. The rule protects against a sample that depends on the labels. Here no label exists yet, so neither the sample nor the page can depend on one |
+| Codebook v0.5 §10: the check sample is drawn by Claude label group and gives a weighted estimate | Not used. The updates are not drawn by label, and no estimate for a population is given |
+| The page starts with practice cases | The page opens with the first update. The owner has already seen the practice cases, and neither the codebook nor the lock needs them |
+
+The first amendment still holds for the 100 pilot records: they are "labeled by Claude, not checked by a person", and these checks do not change that.
 
 ## Context
 

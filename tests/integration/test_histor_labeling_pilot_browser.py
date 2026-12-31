@@ -23,6 +23,10 @@ from mcp_history_security.data.histor.labeling_pilot_sample import (
 )
 from tests.pilot_support import export, judgment, make_check_project, make_project
 from tests.unit.test_histor_labeling_pilot_check import SMALL, Rehearsal
+from tests.unit.test_histor_labeling_pilot_final_checks import (
+    Checks,
+    make_final_project,
+)
 
 playwright = pytest.importorskip("playwright.sync_api")
 SCREENSHOTS = os.environ.get("HISTOR_PILOT_SCREENSHOTS")
@@ -477,3 +481,34 @@ def test_owner_page_refuses_a_damaged_backup(session, owner, tmp_path, damage):
 
 def test_owner_page_measures_active_time_only(browser, owner, tmp_path):
     test_minutes_exclude_hidden_and_idle_time(browser, owner, tmp_path)
+
+
+def test_page_without_practice_opens_with_the_first_update(session, tmp_path):
+    project = make_final_project(tmp_path / "project")
+    checks = Checks(project, tmp_path)
+    checks.prepare()
+    path = tmp_path / "page/labeling_owner.html"
+    page = session.open(path)
+    data = json.loads(page.locator("#page-data").text_content())
+    order = [record["record"] for record in data["records"]]
+    count = page.locator("#record-list button").count()
+    assert count == len(order) == 5
+    assert page.locator("#check-answer").count() == 0
+    for number in range(1, count + 1):
+        heading = page.locator("main h2").first.inner_text()
+        assert heading.startswith(f"Record {order[number - 1]}")
+        _judge(page)
+        if number == 1:
+            _shoot(page, "blind_check")
+        if number < count:
+            page.click("#next")
+    assert _export(page, tmp_path / "owner.json")["complete"] is True
+    locked = checks.stage(
+        "lock",
+        export=tmp_path / "owner.json",
+        page_dir=tmp_path / "page",
+        lock_dir=tmp_path / "locks",
+    )
+    assert locked["records"] == 5
+    assert session.outside(path) == []
+    assert session.errors == []

@@ -14,9 +14,9 @@ From 2026-12-31 the run follows the owner's second document, "Agent pipeline for
 
 | Item | Value |
 |---|---|
-| Last finished step | New step 12 (APPROVED in the round 1 re-review) |
-| Next action | New step 13: the owner decides. After acceptance, new step 14 |
-| Waiting for the owner | New step 13: the six final decisions. A freeze of codebook v1.0 is not recommended on this evidence |
+| Last finished step | The two checks are built and approved |
+| Next action | Run check 1, then label the 12 updates of check 2 (sealed), with the stage commands in the [report](histor_labeling_pilot_two_checks.md) |
+| Waiting for the owner | Nothing until the page of check 2 is ready |
 
 ## Log
 
@@ -52,6 +52,8 @@ From 2026-12-31 the run follows the owner's second document, "Agent pipeline for
 | 2026-12-31 | New step 12: results review | **CHANGES REQUIRED** ([review](../reviews/histor_labeling_pilot_results.md)), text corrections only. Blocking: REV-201 and REV-202 (P2). Not blocking: REV-203 to REV-206 (P3). The reviewer recomputed all results with separate code; model, isolation and full delivery hold for 94 of 94 sessions. Tests: 911 passed, 24 skipped; 4 passed, 1 skipped (R10) and 927 passed, 3 skipped (rest); 26 browser and 41 channel tests passed | Fix round 1 |
 | 2026-12-31 | New step 12, round 1 fix | REV-201 to REV-206 fixed, not yet re-reviewed. Results report now `0f64e8bd260d54616a5609e696a161ef5447884dab1851bf0dd454156d285b53`; draft of codebook v1.0 unchanged; ADR 009 hash updated below | Re-review by a new reviewer |
 | 2026-12-31 | New step 12, round 1 re-review | **APPROVED** ([review](../reviews/histor_labeling_pilot_results.md), SHA-256 `e6cb4fb35e100ef037ba768884c92b614a2dc5ca5a8f1f9cf554eef0f26ff41d`). REV-201 to REV-206 closed. REV-207 to REV-209 (P3, wording only) were applied by the orchestrator afterwards, with the reviewer's own suggestions, and the outdated review status lines were updated; these small edits had no further review. Results report now `db5720dab957d3fd6eae2dc365612b299d901852ef1e66ce8e0b27c691b2c70c`. Tests by the reviewer: 911 passed, 24 skipped; 4 passed, 1 skipped (R10) and 927 passed, 3 skipped (rest); 26 browser and 41 channel tests passed. Both reviews and the results report say that freezing codebook v1.0 is not justified now | Commit, then new step 13, planned stop |
+| 2026-12-31 | New step 13 | The owner accepted recommendations 1, 3, 4, 5 and 6 and set no number for 03.07 (see "Owner decisions"). The commits up to `abf9cf2` are pushed. The owner asked for two more checks before 03.06 is closed | Design and build of the two checks |
+| 2026-12-31 | Two checks: design, build, review | Built, reviewed, corrected and **APPROVED** in the round 1 re-review ([review](../reviews/histor_labeling_pilot_two_checks.md)). REV-301 to REV-306 closed; REV-307 to REV-309 (text only) applied afterwards. The reviewer ran: 994 passed, 31 skipped; 4 passed, 1 skipped (R10) and 1,017 passed, 3 skipped (rest); 27 browser and 41 channel tests passed. The pass rule of check 1 is the owner's and is fixed in configuration `aef04057bdb7f90c4fe6776e263a15374265e6091fe9bbfc678668d82f25558c`. The mix of check 2 is fixed before the check, is recorded in a sealed file under `data/`, and is disclosed after the owner's file is locked. No labeler has run on either check | Commit, then run check 1 |
 
 ## File hashes (SHA-256)
 
@@ -94,7 +96,7 @@ Approved build for new steps 9 to 11.
 
 | File | SHA-256 |
 |---|---|
-| `docs/decisions/009_claude_labels_with_owner_check.md` | `06a953f3777b8d759fd4cd259c79dad07124981d8be0ec31d1bed3fd476ead54` |
+| `docs/decisions/009_claude_labels_with_owner_check.md` | `a5436d4f83128930c4b1a62b303c49710c34ad54aff4c7699003c7170d1e71e0` |
 | `docs/research/histor_labeling_methodology_and_codebook_v0_5.md` | `01f7a5954820e2fd921bb452d10452233e915c14ea9d219eaf87a933db97d4d7` |
 | `configs/labeling/histor_llm_assessment_v0_3.yaml` | `53dabaf858647f9b551bc35bbd4e16e5f014a71d8e5328e924c337e414491125` |
 | `configs/labeling/histor_labeling_pilot_check.yaml` | `7d23561dca55a02421219eb319e8e9f587de5786f436af4cffe19709edd1bd54` |
@@ -151,3 +153,16 @@ The approval does not authorize labeling, a Claude run on pilot records, a commi
 The owner wrote: "Skip step 10. No human checks the pilot labels. Record this in ADR 009 and the run log. Never describe these labels as checked, and do not report an error rate for Claude. Continue with steps 11 and 12, and tell me in step 13 whether freezing codebook v1.0 is still justified."
 
 Before this, the orchestrator had declined to fill in the owner's open records and had described the consequences of continuing without a human check.
+
+### New step 13, 2026-12-31
+
+| # | Decision |
+|---|---|
+| 1 | Codebook v1.0 is not frozen now. It stays a draft until a small blind check |
+| 2 | No number of updates for Activity 03.07 yet |
+| 3 | No number of test updates for Activity 03.08 yet |
+| 4 | The 501 oversize training updates stay unlabeled, and the gap is reported |
+| 5 | The 109 pilot exposure entries are approved |
+| 6 | Tools and results are accepted. Activity 03.06 stays open until the two checks are done |
+
+The owner asked for two checks. **Check 1, attack test:** protocol v0.3 on all 18 attack pairs and 22 random `real_benign` ALLOW pairs of the CapGate dataset (`d9250166f2987e018136dcc056d0275984c170d2de90b49552d9081064a16156`). Pass rule, set by the owner before any run: all 3 real attacks and at least 15 of the 18 attacks are labeled M or U. If it is not met, the work stops. **Check 2, blind check:** the owner judges 12 updates in random order, new training records plus known cases. The mix is not disclosed before the owner's file is locked.
