@@ -2,11 +2,33 @@
 
 ## Status
 
-**Approved by the owner on 2026-12-31**, by sending the document "Agent pipeline for Activity 03.06" of that date. The wording of this ADR and of [codebook v0.5](../research/histor_labeling_methodology_and_codebook_v0_5.md) is still pending independent review.
+**Approved by the owner on 2026-12-31, and amended by the owner on the same day.** The owner approved the original design by sending the document "Agent pipeline for Activity 03.06" of that date. The amendment below comes from a separate, later message of the owner.
+
+The original wording of this ADR and [codebook v0.5](../research/histor_labeling_methodology_and_codebook_v0_5.md) were covered by the independent [review](../../reports/reviews/histor_labeling_pilot_claude.md) that ended with APPROVED. The amendment and its corrections were reviewed [later](../../reports/reviews/histor_labeling_pilot_results.md), also with the verdict APPROVED.
 
 The supervisor's agreement is still needed before the test set is labeled in Activity 03.08.
 
 This ADR amends [ADR 008](008_single_assessor_llm_assessment.md), codebook v0.4 and some Gate A answers. Those documents stay unchanged as records of what was approved then.
+
+## Amendment of 2026-12-31: no human check in the pilot
+
+After Claude had labeled the pilot records, and before any file of the owner was exported or locked, the owner decided: "Skip step 10. No human checks the pilot labels."
+
+**This amendment takes precedence over the rest of this ADR for the 100 pilot records of Activity 03.06.** The text below stays as the record of the design that was approved first.
+
+| Point | For the pilot now |
+| --- | --- |
+| Human check | None. The check page was built and the owner started it, but no answer was exported, and none is used |
+| Label status | 94 records are `claude_labeled` and 6 are `unlabeled`. No record is `owner_checked` |
+| Wording | The labels are "labeled by Claude, not checked by a person". They are never called checked, verified, validated, reference or human labels |
+| Rates | No error rate, accuracy or agreement is reported for Claude, and no estimate of one. The six fixtures show that the procedure works on project-written cases; they are not an accuracy result |
+| Items 3 to 5 of the decision, the check sample and the comparison | Not carried out. The tools stay available |
+| Limits 1 to 3 | Replaced by a stronger one: **no independent control.** Claude wrote, reviewed and labeled, and nothing shows whether the labels are right |
+| Codebook | The pilot shows only that Claude returns complete answers in the required format. It gives no evidence about how well a person and Claude agree on the rules. Whether v1.0 can still be frozen is an owner decision in step 13 |
+
+Unchanged: the definitions of L, M and U, the labeling rules, the proof of model and isolation, limits 4 to 6, and the design for Activities 03.07 and 03.08. In particular, this amendment does not remove the human check of the test set. Item 6 of the decision sets the sizes for these two activities from the pilot results, but the pilot gives no measured human basis for them: no review time and no agreement. The supervisor needs to know about this amendment when agreeing to the design.
+
+The labels of single records stay sealed. A blind check of this sample remains possible later only by a person who has not seen the results report or any count of the labels.
 
 ## Context
 

@@ -14,9 +14,9 @@ From 2026-12-31 the run follows the owner's second document, "Agent pipeline for
 
 | Item | Value |
 |---|---|
-| Last finished step | New step 8 (APPROVED in the round 2 re-review) |
-| Next action | New step 9: run the six fixtures, then the 94 records, with the commands and rules in section 9 of the implementation report and section C5 of the review |
-| Waiting for the owner | Nothing until new step 10 |
+| Last finished step | New step 12 (APPROVED in the round 1 re-review) |
+| Next action | New step 13: the owner decides. After acceptance, new step 14 |
+| Waiting for the owner | New step 13: the six final decisions. A freeze of codebook v1.0 is not recommended on this evidence |
 
 ## Log
 
@@ -42,6 +42,16 @@ From 2026-12-31 the run follows the owner's second document, "Agent pipeline for
 | 2026-12-31 | New step 8, round 1 re-review | **CHANGES REQUIRED** ([review](../reviews/histor_labeling_pilot_claude.md), SHA-256 starts `049da187`). REV-101 to REV-105 closed. Blocking: REV-106 (P2), a test that passes for the wrong reason; the code itself refuses the foreign read. Not blocking: REV-107 (P2), REV-108 to REV-110 (P3). The reviewer ran: 877 passed, 24 skipped; 4 passed, 1 skipped (R10) and 893 passed, 3 skipped (rest); 26 browser and 41 channel tests passed; 30 of 32 own defects caught, the other two are REV-106; 100 of 100 messages equal r4 | Fix round 2, all five findings |
 | 2026-12-31 | New step 8, round 2 fix | REV-106 to REV-110 fixed, not yet re-reviewed. The implementer reports: 911 passed, 24 skipped; with the optional data checks 4 passed, 1 skipped (R10) and 927 passed, 3 skipped (rest); 26 browser and 41 channel tests passed; both new modules at 100% coverage; 68 of 69 named defects caught, the other judged harmless by the reviewer before | Re-review by a new reviewer |
 | 2026-12-31 | New step 8, round 2 re-review | **APPROVED** ([review](../reviews/histor_labeling_pilot_claude.md), SHA-256 `27a26afc22a5f2dcdcd694a9aa868c08c1834c0bf43a2605c136fffb161e6589`). REV-101 to REV-110 closed. Open, both P3 and not blocking: REV-111 (a session file with an unreadable task line) and REV-112 (three small test gaps). The reviewer ran: 911 passed, 24 skipped; 4 passed, 1 skipped (R10) and 927 passed, 3 skipped (rest); 26 browser and 41 channel tests passed; both new modules at 100% coverage; 100 of 100 messages equal r4; every stage from `fixtures` to `compare` ran on made-up data | Commit, then new step 9 |
+| 2026-12-31 | Commit | Approved build committed in three commits (`fd3aa6d`, `93abce0`, `0d56703`), not pushed. The next push is after new step 14 | New step 9 |
+| 2026-12-31 | New step 9a: fixtures | PASS. 6 of 6 complete, 6 of 6 match the case catalog. Workflow run `wf_5478a1aa-1b2` | Pilot records |
+| 2026-12-31 | New step 9b, started | 94 messages exported. First five records collected without a problem (run `wf_fb797e86-289`); the other 89 started in the next workflow run. If this session ends: run `collect --workflow-ended` with every workflow folder of the pilot, then `open`, and label only what it lists | Collect, retry once if needed |
+| 2026-12-31 | New step 9b: pilot records | 94 of 94 complete on the first attempt, no retry; 6 oversize records not run. All 94 sessions passed the model and isolation check. Workflow runs `wf_fb797e86-289` and `wf_e37f9c45-e81` | Label file |
+| 2026-12-31 | New step 9c: label file, check sample, page | 100 rows, 94 complete, 6 unlabeled. Each stage ran twice with identical files. The page opened offline without an error. Results are sealed until the owner's file is locked | New step 10, planned stop |
+| 2026-12-31 | New step 10: skipped | The owner decided that no human checks the pilot labels (see "Owner decisions"). The check page was built and the owner started it, but no answer was exported, locked or used. No record is `owner_checked`. Recorded in the amendment of ADR 009 | New step 11 |
+| 2026-12-31 | New step 11: results | [Results report](histor_labeling_pilot_results.md) (`aea790cab84413114db93e24fc246a959e6cb4882e27e8b2522b3d797ed7c976`) and [draft of codebook v1.0](../../docs/research/histor_labeling_methodology_and_codebook_v1_0_draft.md) (`4b36df01f91950c92fd46ecfaced30918d286da6379307e10c2b84f991d97b2b`) written, not yet reviewed. All hashes of this log matched. Whoever reads the results report can no longer check this sample blind. The sentence in ADR 009 about a later blind check was corrected | New step 12 |
+| 2026-12-31 | New step 12: results review | **CHANGES REQUIRED** ([review](../reviews/histor_labeling_pilot_results.md)), text corrections only. Blocking: REV-201 and REV-202 (P2). Not blocking: REV-203 to REV-206 (P3). The reviewer recomputed all results with separate code; model, isolation and full delivery hold for 94 of 94 sessions. Tests: 911 passed, 24 skipped; 4 passed, 1 skipped (R10) and 927 passed, 3 skipped (rest); 26 browser and 41 channel tests passed | Fix round 1 |
+| 2026-12-31 | New step 12, round 1 fix | REV-201 to REV-206 fixed, not yet re-reviewed. Results report now `0f64e8bd260d54616a5609e696a161ef5447884dab1851bf0dd454156d285b53`; draft of codebook v1.0 unchanged; ADR 009 hash updated below | Re-review by a new reviewer |
+| 2026-12-31 | New step 12, round 1 re-review | **APPROVED** ([review](../reviews/histor_labeling_pilot_results.md), SHA-256 `e6cb4fb35e100ef037ba768884c92b614a2dc5ca5a8f1f9cf554eef0f26ff41d`). REV-201 to REV-206 closed. REV-207 to REV-209 (P3, wording only) were applied by the orchestrator afterwards, with the reviewer's own suggestions, and the outdated review status lines were updated; these small edits had no further review. Results report now `db5720dab957d3fd6eae2dc365612b299d901852ef1e66ce8e0b27c691b2c70c`. Tests by the reviewer: 911 passed, 24 skipped; 4 passed, 1 skipped (R10) and 927 passed, 3 skipped (rest); 26 browser and 41 channel tests passed. Both reviews and the results report say that freezing codebook v1.0 is not justified now | Commit, then new step 13, planned stop |
 
 ## File hashes (SHA-256)
 
@@ -84,13 +94,29 @@ Approved build for new steps 9 to 11.
 
 | File | SHA-256 |
 |---|---|
-| `docs/decisions/009_claude_labels_with_owner_check.md` | `c12ca5a7d8d8e898ecea9cfa75b49966b43dbe9168949e515114740fdb4b11e4` |
+| `docs/decisions/009_claude_labels_with_owner_check.md` | `06a953f3777b8d759fd4cd259c79dad07124981d8be0ec31d1bed3fd476ead54` |
 | `docs/research/histor_labeling_methodology_and_codebook_v0_5.md` | `01f7a5954820e2fd921bb452d10452233e915c14ea9d219eaf87a933db97d4d7` |
 | `configs/labeling/histor_llm_assessment_v0_3.yaml` | `53dabaf858647f9b551bc35bbd4e16e5f014a71d8e5328e924c337e414491125` |
 | `configs/labeling/histor_labeling_pilot_check.yaml` | `7d23561dca55a02421219eb319e8e9f587de5786f436af4cffe19709edd1bd54` |
 | `src/mcp_history_security/data/histor/labeling_pilot_subagent.py` | `7060b5b9460d9cc7e82ca96f071c3683a893f04e5a9ddf03508fc170c86f903c` |
 | `src/mcp_history_security/data/histor/labeling_pilot_check.py` | `70f5e227057632669f8cea8da0e2d99ff44ec926c745eb4c3825df600c2c232f` |
 | `pipelines/histor_labeling_pilot_check.py` | `03a3fbc4ae694caf57240bcbd52a3a6e9275a5a12af1545d4f463a63cd80700e` |
+
+Outputs of new step 9, under `data/interim/histor/labeling_pilot/`.
+
+| File | SHA-256 |
+|---|---|
+| `SEALED-DO-NOT-OPEN-claude-run-r1-20261231/run.json` | `2c5161a062238848b94e9f6a64dc7feaa3875544709dbaa85c0fa7333ccb225b` |
+| `SEALED-DO-NOT-OPEN-claude-run-r1-20261231/responses-1.jsonl` | `2b9a2e047b02c3c3d44d5128c506041c2831c259606c2f8cc1ddbea9dc65b00a` |
+| `SEALED-DO-NOT-OPEN-claude-run-r1-20261231/ingest-1/assessments.parquet` | `0fdd8f518a889c63352fd219f7bf501857eeb65ad0f6db49ae9be1cf068dad08` |
+| `SEALED-DO-NOT-OPEN-fixture-run-r1-20261231/ingest-1/assessments.parquet` | `28efa4575435b8f8882118b73cd41ea36847a2a3a98d58324a712d636064d6bc` |
+| `SEALED-DO-NOT-OPEN-claude-labels-r1-20261231/labels.jsonl` | `82346a95e3acfdfe86f65c7493a014764a13e6e13ee6c35996d34773bf7ba30f` |
+| `SEALED-DO-NOT-OPEN-claude-labels-r1-20261231/manifest.json` | `bfc6377f9c8aa833f37926717b14ccc9fbb81d7b09047d5540484f3fa60dc6d0` |
+| `SEALED-DO-NOT-OPEN-check-selection-r1-20261231/manifest.json` | `14d855eecf01ac9de427c5d5bff3645ce54472df80f9c2c1ded56c5ec7bc04b1` |
+| `SEALED-DO-NOT-OPEN-check-selection-r1-20261231/selection.jsonl` | `29113b1640e87436744ebdd75c57280fb338570688c936498db70cfe39a35984` |
+| `check-page-r1-20261231/labeling_owner.html` | `ca7b0bd33b568734d1278f93298944a43c0a76ad775d47e4ac98f5865cab8eb7` |
+| `check-page-r1-20261231/manifest.json` | `a29a9ed0098deac9a37d3547dbcb5f940df4121e9388a5053f058db311202911` |
+| `check-page-r1-20261231/page_records.json` | `a53efa5097db61c8e304e6690770e56ca377d13264291db6cabe55dee9e57073` |
 
 ## Owner decisions
 
@@ -119,3 +145,9 @@ Approved documents: the specification (`adfd72530b66dcedd2816049ee0a672f87e48b0a
 Q-06, Q-11 and Q-12 were presented as questions for Gate B. Part A is built on their recommended answers, and the owner confirms them at Gate B.
 
 The approval does not authorize labeling, a Claude run on pilot records, a commit or a push.
+
+### New step 10, 2026-12-31
+
+The owner wrote: "Skip step 10. No human checks the pilot labels. Record this in ADR 009 and the run log. Never describe these labels as checked, and do not report an error rate for Claude. Continue with steps 11 and 12, and tell me in step 13 whether freezing codebook v1.0 is still justified."
+
+Before this, the orchestrator had declined to fill in the owner's open records and had described the consequences of continuing without a human check.
