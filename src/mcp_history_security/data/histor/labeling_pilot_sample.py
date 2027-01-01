@@ -302,6 +302,7 @@ def write_manifest(
     inputs: dict[str, str],
     files: Iterable[str],
     extra: dict | None = None,
+    activity: str = ACTIVITY,
 ) -> dict:
     """Record what a stage read and wrote.
 
@@ -309,7 +310,7 @@ def write_manifest(
     code on the same inputs give identical directories.
     """
     manifest = {
-        "activity": ACTIVITY,
+        "activity": activity,
         "stage": stage,
         "config_sha256": config_sha256,
         "input_sha256": dict(sorted(inputs.items())),
@@ -960,6 +961,7 @@ def write_request_package(
     config_sha256: str,
     inputs: dict[str, str],
     extra: dict | None = None,
+    activity: str = ACTIVITY,
 ) -> dict:
     """Write requests in the format of the accepted Activity 03.05 ingest."""
     requests = sorted(requests, key=lambda request: request["request_id"])
@@ -990,6 +992,7 @@ def write_request_package(
             "counts": counts,
             **(extra or {}),
         },
+        activity=activity,
     )
     return counts
 

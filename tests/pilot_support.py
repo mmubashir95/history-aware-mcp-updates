@@ -127,6 +127,8 @@ def make_project(root: Path, **overrides) -> SimpleNamespace:
     hostile = overrides.pop("hostile", "")
     # Extra text for single tools, by number: makes one request too long.
     long_text = overrides.pop("long_text", {})
+    # Changed evidence fields of single tools, by number.
+    row_changes = overrides.pop("row_changes", lambda number: {})
     raw = root / "data/raw"
     raw.mkdir(parents=True)
     toolsets, changes, rows, change_id = [], [], [], 0
@@ -179,6 +181,7 @@ def make_project(root: Path, **overrides) -> SimpleNamespace:
                     '["EXP-MADE-UP"]' if server.get("material") else "[]"
                 ),
             )
+            | row_changes(number)
         )
     for name, records in (("toolsets", toolsets), ("changes", changes)):
         (raw / f"{name}.jsonl").write_text(

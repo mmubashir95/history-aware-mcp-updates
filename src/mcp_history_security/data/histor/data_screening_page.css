@@ -1,0 +1,7 @@
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0; }
+a { color: var(--accent); }
+#marked-records td, #record-table td { overflow-wrap: anywhere; }
+#marked-records, #record-table { width: 100%; }
+#record-table td:first-child, #marked-records td:first-child { white-space: nowrap; }
+/* The header stays visible, so a record that a link opens must stop below it. */
+details.record { scroll-margin-top: 110px; }

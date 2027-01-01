@@ -1,0 +1,51 @@
+# Activity 03.07 — first screening batch of 1,000 training updates (ADR 011).
+#
+# The evidence, the frozen split, the definition index, the case catalog and the
+# two oldest exposure registers are pinned through base_config.  Paths are
+# relative to the repository root.  A missing or changed pinned file stops every
+# stage.
+activity: histor_data_screening
+base_config:
+  path: configs/labeling/histor_labeling_pilot_check.yaml
+  sha256: 7d23561dca55a02421219eb319e8e9f587de5786f436af4cffe19709edd1bd54
+inputs:
+  protocol:
+    path: configs/labeling/histor_llm_assessment_v1_0.yaml
+    sha256: c04d12c09cef009e92aaf9dc130370aa2183756f19c2dd15494f1eff282480a1
+  codebook:
+    path: docs/research/histor_labeling_methodology_and_codebook_v1_0.md
+    sha256: 85e049beccafae6c697261e9a171bc149976f0f7b628325f205dd3888eafb9e1
+  pilot_exposure_register:
+    path: configs/labeling/histor_labeling_pilot_exposure_register.csv
+    sha256: bf7f0dbc000c3668ae18eab5cde86771eea77958a3a43d5ed1b29448743a75e7
+  closing_exposure_register:
+    path: configs/labeling/histor_labeling_pilot_closing_exposure_register.csv
+    sha256: 22ab825a4755544aad56288c84f4405f794e6e6de195f1539a6929a84f3c2764
+  # The label file of Activity 03.06.  The sampler reads only the target ID and
+  # the kind of record from it; the summary counts its real updates.
+  pilot_labels:
+    path: data/interim/histor/labeling_pilot/closing-labels-r1-20261231/labels.jsonl
+    sha256: ace7d396b8e168028e05149d4cc78beddcef5c74e1f6eabca57b72e97c69648a
+batch:
+  size: 1000
+  # Most updates of one protected group in the random draw.  Updates that are
+  # taken first do not count.
+  group_limit: 2
+  draw_seed: 20270101
+  numbering_seed: 20270102
+export:
+  # Seed of the opaque names of the working folders.
+  folder_seed: 20270103
+limits:
+  # The label stage stops when this many records have no complete answer.
+  unanswered_stop: 50
+  # Most records with a broken isolation; one more stops the run.
+  isolation_violations: 10
+pages:
+  records_per_file: 50
+  most_bytes: 5000000
+exposure:
+  # Written after the sample, so it cannot be pinned here.  The label stage
+  # compares it with the sample and records its hash.
+  register: configs/labeling/histor_data_screening_exposure_register.csv
+  approval_status: APPROVED_BY_OWNER_20270101

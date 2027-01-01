@@ -132,7 +132,11 @@ _REQUIRED = {
     "check": ("marked_target", "page_target", "least_l", "seed"),
     "limits": ("unanswered_stop",),
 }
-_STAGE_KINDS = {"fixture_requests": "fixtures", "pilot_requests": "pilot"}
+_STAGE_KINDS = {
+    "fixture_requests": "fixtures",
+    "pilot_requests": "pilot",
+    "screening_requests": "screening",
+}
 COMMAND_FILE = (
     Path(__file__).resolve().parents[4] / "pipelines/histor_labeling_pilot_check.py"
 )
@@ -474,7 +478,7 @@ def export_messages(
     if manifest["protocol"] != _protocol_summary(config.protocol):
         raise ValueError("the request package was built under a different protocol")
     work_dir = _check_work_dir(work_dir, config.repo_root)
-    if kind == "pilot":
+    if kind != "fixtures":
         if fixture_run_dir is None:
             raise ValueError("a pilot export needs the finished fixture run")
         check_fixtures(config, fixture_run_dir)
