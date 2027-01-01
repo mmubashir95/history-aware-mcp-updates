@@ -14,7 +14,9 @@ All criteria E-01 to E-18 are met, all checks of the test plan ran, and no block
 | REV-401 to REV-405 | P2, P2, P3, P3, P3 | Closed |
 | REV-406 | P2 | Closed |
 | REV-407 | P3 | Closed |
-| REV-408 | P3 | Open, not blocking |
+| REV-408 | P3 | Open, not blocking. **Closed on 2027-01-01** (section 10) |
+
+**Close-out edits of step 11: APPROVED** in the re-check of 2027-01-01 (section 10.5). REV-601 to REV-604 are closed.
 
 Section 9 holds this re-review. The verdict covers the exact files of section 9.8. It does not cover the outputs of step 9, which do not exist yet, or the edits of step 11.
 
@@ -196,6 +198,8 @@ The five examples in the owner's document were all caught.
 | 2026-12-31 | First review | CHANGES REQUIRED: REV-401 and REV-402 (P2), REV-403 to REV-405 (P3) |
 | 2026-12-31 | Re-review of fix round 1, by a new reviewer | CHANGES REQUIRED: REV-401 to REV-405 closed; REV-406 (P2) and REV-407 (P3) new |
 | 2026-12-31 | Re-review of fix round 2, by a third reviewer | **APPROVED**: REV-406 and REV-407 closed; REV-408 (P3) new, not blocking |
+| 2027-01-01 | Close-out check (step 11), by a new reviewer, section 10 | **CHANGES REQUIRED**, text only: REV-601 (P2) blocks; REV-602 to REV-604 (P3) do not. REV-408, REV-501 and REV-502 closed. The earlier APPROVED verdicts on the closing stages and the results are not affected |
+| 2027-01-01 | Re-check of the close-out edits, by a new reviewer, section 10.5 | **APPROVED**: REV-601 to REV-604 closed; no new finding |
 
 ## 8. Re-review of fix round 1 (2026-12-31)
 
@@ -409,3 +413,114 @@ In another clone I made the edits of plan section 10: codebook line 3, the proto
 | `tests/pilot_support.py` | `af4a6d860ceee508077fa20aeef1fbf92a17b1236bed9e7e0d1942a5e155b8d0` |
 | `tests/unit/test_histor_labeling_pilot_closing.py` | `9d9e5792dfad13374ecb846ab8c779caf7637444338210198ef0057ca72c85ea` |
 | `tests/unit/test_histor_labeling_pilot_final_checks.py` | `1d2b788fc5ea1a389c67ec4ff97f768b8b1f9fedd769073aed2a3f0d33208d66` |
+
+## 10. Close-out check (step 11) (2027-01-01)
+
+**Verdict: CHANGES REQUIRED, text only.** One sentence of the acceptance record is incomplete (REV-601, P2). Three P3 findings do not block. The freeze, the hashes, the counts and the tests are right. The APPROVED verdicts on the closing stages and the results stay as they are.
+
+**Reviewed:** everything uncommitted against `5b89e23`: 8 modified files and 1 new file, listed below. I am a Claude subagent and wrote none of them. No person checked a label or this work.
+
+### 10.1 Earlier findings
+
+| Finding | Status | Evidence |
+|---|---|---|
+| REV-408 | **Closed** | The test compares the font size with `15px`. In a scratch clone, `font-size: 0` on `#notice` now fails it at both page widths (`0px` instead of `15px`); without the defect it passes |
+| REV-501 | **Closed** | The suggested sentence is at the top of the results report. One exception is missing in it, see REV-603 |
+| REV-502 | **Closed** | Section 13.5 agrees with the second amendment of ADR 009 and with `histor_labeling_pilot_final_checks.yaml`: 132 ALLOW and 12 FLAG benign pairs, 22 drawn with a fixed seed, FLAG pairs not used, a U for a missing schema counts |
+| REV-001 (Part A) | **Open** | The historical paths are still only in a CSV file, which the naming test does not scan. No owner decision about it is recorded. See REV-601 |
+| REV-002, REV-004 (Part A) | Fixed in codebook v1.0 | §10.1 and §14 name four register files; §6.3 cites rows 9 and 16 |
+| REV-003 (Part A) | Fixed | Rows about the whole sample have no interval; confirmed in the review of the labeling tools |
+| REV-111, REV-112 | **Open**, P3 | `labeling_pilot_subagent.py` and its unit tests have not changed since `93abce0`, the version in which they were found |
+| REV-207 to REV-209, REV-307 to REV-309 | Applied after their reviews, as the run log says | I read the corrected passages of REV-208, REV-209, REV-308 and REV-309. I did not check REV-307, whose exact places are in a sealed folder |
+
+### 10.2 New findings
+
+#### REV-601 (P2, confirmed, blocking): the acceptance record leaves out an open finding that only the owner can close
+
+- **Place:** acceptance record, section 4, first paragraph.
+- **Observed:** it names REV-111 and REV-112 as the findings that are still open. REV-001 of the [Part A review](histor_labeling_pilot.md) is open too. That review marks it "Owner only", and neither the run log nor an ADR records a decision.
+- **Impact:** the owner would not learn from the record that a decision is needed. The finding itself is small (P3) and does not affect a label or a result.
+- **Smallest fix:** replace the second sentence with: "Three P3 findings of earlier reviews are still open and do not block: REV-001 of the [Part A review](../../reports/reviews/histor_labeling_pilot.md) (historical paths are in a CSV file that the naming test does not scan; the owner has to accept this or approve exceptions), and REV-111 and REV-112 of the [review of the labeling tools](../../reports/reviews/histor_labeling_pilot_claude.md) (a session file with an unreadable task line, and three small test gaps)."
+- **Regression check:** compare the paragraph with the table in 10.1.
+
+#### REV-602 (P3, confirmed, not blocking): not all input hashes are in the run log
+
+- **Place:** acceptance record, section 2, "Inputs, all unchanged".
+- **Observed:** it says that the hashes of codebooks v0.3 to v0.5 and protocols v0.1 to v0.3 are in the run log. Codebook v0.4 and protocol v0.2 are not there. They are pinned in `configs/labeling/histor_labeling_pilot.yaml`, and both files match.
+- **Smallest fix:** replace "with the hashes in the run log" with "with the hashes in the run log; those of codebook v0.4 and protocol v0.2 are in `configs/labeling/histor_labeling_pilot.yaml`".
+
+#### REV-603 (P3, confirmed, not blocking): one open point was not decided
+
+- **Place:** results report, "Later section" line, last sentence. The wording was suggested in REV-501.
+- **Observed:** it says that the owner has decided the open points of section 10. Point 5, the number of updates for Activity 03.07, has no number yet: the owner set none, and the acceptance record asks for it.
+- **Smallest fix:** end the sentence with "the owner has decided them since, except how many updates Claude labels in Activity 03.07."
+
+#### REV-604 (P3, confirmed, not blocking): a condition for held-out labeling is missing
+
+- **Place:** acceptance record, section 4, row "Before any validation or test record is labeled".
+- **Observed:** it names only Dr. Sadaf's agreement. ADR 010, item 4, also requires that the owner has approved the sizes of the samples.
+- **Smallest fix:** "Dr. Sadaf's agreement, and the owner's approval of the sample sizes (ADR 010 item 4)".
+
+The word RECHECK in section 1 of the record is a placeholder and not a finding. Corrections made after this check are dated 2027-01-01, so the sentence that replaces it should say so.
+
+### 10.3 What was checked
+
+| Check | Result |
+|---|---|
+| Freeze | One line differs in each file: codebook line 3 and protocol line 12. The texts are those of plan section 10. Codebook sections 1 to 5, 7 and 11 are identical to v0.5, so L, M, U, the labeling rules and the decision tree are unchanged |
+| Freeze date | The file times of the codebook, the protocol and ADR 010 are 2026-12-31, 22:27. The record says that the edits were made that day and were checked and committed on 2027-01-01. This is honest |
+| Hashes in the record | 17 of 17 match. 45 files named in the run log match; the one difference, `labeling_pilot_check.py`, is explained there |
+| Commits | The code, configuration and ADR files reviewed in section 9.8 are those of `c28d4cc`; the results report reviewed in step 10 is that of `5b89e23` |
+| Counts | Counted again from `labels.jsonl` and compared with `summary.json`: all figures of the record and the tracker are right, including 84 / 16 / 6 / 6 and the 44 records with a `standard` route |
+| Exposure | 109 entries in the pilot register and 6 in the closing register, all approved by the owner |
+| Links | Every relative link in the seven changed documents leads to a file |
+| Owner decisions | D-0305-2, D-0305-3 and D-0305-4 agree with ADR 009, ADR 010 and the run log. The record says that the owner accepted in advance without having seen the results, and that no person labeled or checked a record |
+| Claims | Counts only. No accuracy, error rate or agreement. Activity 03.07 is NOT_STARTED |
+| `uv run pytest -q` | 1,151 passed, 38 skipped |
+| Closing real-data file, `HISTOR_GOLDEN=1`, `HISTOR_PILOT=1`, outside pairs set, with Playwright | 9 passed |
+| Browser file with Playwright | 36 passed |
+| `ruff check .` | Passed |
+
+**Not run:** the full suite with real data, the R10 and channel tests, coverage and `ruff format --check`. I did not recompute the labels from the raw answers; step 10 did that. I opened no text of a validation or test record, and Claude was not run on any record.
+
+### 10.4 Reviewed files (SHA-256)
+
+| File | SHA-256 |
+|---|---|
+| `configs/labeling/histor_llm_assessment_v1_0.yaml` | `c04d12c09cef009e92aaf9dc130370aa2183756f19c2dd15494f1eff282480a1` |
+| `docs/decisions/010_claude_only_labeling.md` | `7b15806c47bf8a984272e1d7aec5281d549357c752cec294df78def55de91a07` |
+| `docs/research/histor_labeling_methodology_and_codebook_v1_0.md` | `85e049beccafae6c697261e9a171bc149976f0f7b628325f205dd3888eafb9e1` |
+| `docs/research/phase03_activity_0306_acceptance_record.md` | `0e9803db993c2cb5ab323314721f5c1f48fb6a3a1a4bb322360b68206a9f638c` |
+| `docs/research/research_progress.md` | `fff8052e8ef2b03ffb133ebcbb1c9352f0f56686e820d7554c349f77a541e188` |
+| `reports/implementation/histor_labeling_pilot_closing.md` | `5388452fb87547b8603b161da10a201dd6dfcee796bc600935c5e626dc3e6574` |
+| `reports/implementation/histor_labeling_pilot_results.md` | `0ac17e18ed4f5f09894cecfd3fd0d6aa6f25a448ea662c60c7499ea85a07a160` |
+| `reports/implementation/histor_labeling_pilot_run_log.md` | `a6d964e188b75b3640214a4fd7ba8020d74687c5b95a5da0630b808d5dae7aa5` |
+| `tests/integration/test_histor_labeling_pilot_browser.py` | `d76c98d78cfc9fe7c6ba0a3a9f2e50fd6f48780314b71a94e64bf05000e33b54` |
+
+### 10.5 Re-check (2027-01-01)
+
+**Verdict: APPROVED.** REV-601 to REV-604 are fixed and there is no new finding. I am a Claude subagent and wrote none of the edits. No person checked a label or this work. Sections 10 to 10.4 keep the text of the first check.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| REV-601 | **Closed** | Section 4 of the acceptance record names REV-001, REV-111 and REV-112. REV-001 is open and "Owner only" in the Part A review, and I found no owner decision about it in the run log or the ADRs |
+| REV-602 | **Closed** | The record names `histor_labeling_pilot.yaml` for codebook v0.4 and protocol v0.2. Both pins match their files. The run log holds the hashes of codebooks v0.3 and v0.5 and of protocols v0.1 and v0.3, and neither of these two |
+| REV-603 | **Closed** | The sentence names the open number for Activity 03.07. ADR 010 and the acceptance record answer the other points of section 10. Without the added words the file has the hash in 10.4, so nothing else changed |
+| REV-604 | **Closed** | The row names the agreement and the approved sample sizes, as ADR 010 item 4 does |
+
+| Check | Result |
+|---|---|
+| Diff against `5b89e23` | Read in full, except the review file, where I read section 10 and the header. Six of the nine files in 10.4 are unchanged; the other three are listed below |
+| Hashes in the acceptance record | 17 of 17 match |
+| Links in the changed documents | 109 relative links, all lead to a file |
+| Counts | 112 rows; 84 / 16 / 6 / 6 by usage; 106 rows in the training partition |
+| `uv run pytest -q` | 1,151 passed, 38 skipped |
+| `uv run ruff check .` | Passed |
+
+**Not run:** tests with real data, browser tests with Playwright, coverage and `ruff format --check`. I opened no text of a validation or test record, and Claude was not run on any record.
+
+| File changed since 10.4 | SHA-256 |
+|---|---|
+| `docs/research/phase03_activity_0306_acceptance_record.md`, still with the placeholder RECHECK | `170f66c1d407e42aef882de56a2aae95ac247f1a15fe25ff318d7509f4d8b864` |
+| `reports/implementation/histor_labeling_pilot_results.md` | `312dc1a5a087820c731bc56a88bd3b91b03f153acf6dd31d4c270e0f9406ce01` |
+| `reports/implementation/histor_labeling_pilot_run_log.md` | `55d119d23a973b1ea1e86996449713f45577b7c8a299990284ca49e751f3d1d5` |

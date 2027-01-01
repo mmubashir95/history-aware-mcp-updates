@@ -1,6 +1,6 @@
 # HISTOR Labeling Methodology and Codebook v1.0
 
-**Status:** READY TO FREEZE, not frozen. It is frozen when Activity 03.06 is closed.
+**Status:** FROZEN on 2026-12-31 by the owner's advance decision (ADR 010 item 7). A later change needs v1.1 (§10).
 
 **No person tested these rules.** They were tested on known cases only: six project-written protocol fixtures, six project-written cases among the 12 updates of the cancelled blind check, and 40 published pairs of the attack test. The [results report](../../reports/implementation/histor_labeling_pilot_results.md) gives the counts. The expected labels of the project-written cases come from this codebook and the case catalog, so they are not independent either. These tests show that the procedure can return L, M and U. They do not show that people read the rules in the same way, or that Claude's labels of real updates are right.
 

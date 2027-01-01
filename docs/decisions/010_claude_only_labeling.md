@@ -2,7 +2,7 @@
 
 ## Status
 
-**Decided by the owner on 2026-12-31** by sending the document "Agent pipeline for Activity 03.06" of that date. The wording of this ADR is pending the independent review of the same pipeline.
+**Decided by the owner on 2026-12-31** by sending the document "Agent pipeline for Activity 03.06" of that date. The independent [review](../../reports/reviews/histor_labeling_pilot_closing.md) of this ADR, codebook v1.0 and protocol v1.0 ended with APPROVED on 2026-12-31, after two fix rounds. Codebook and protocol v1.0 were frozen on the same day (item 7).
 
 This ADR amends [ADR 009](009_claude_labels_with_owner_check.md) and takes precedence over it. It also changes rules of [codebook v0.5](../research/histor_labeling_methodology_and_codebook_v0_5.md), the [pilot specification](../research/histor_labeling_pilot_specification.md) and Activities 03.07 to 03.09. The older documents stay unchanged as records of what was approved then. [Codebook v1.0](../research/histor_labeling_methodology_and_codebook_v1_0.md) and [protocol v1.0](../../configs/labeling/histor_llm_assessment_v1_0.yaml) hold the new rules.
 

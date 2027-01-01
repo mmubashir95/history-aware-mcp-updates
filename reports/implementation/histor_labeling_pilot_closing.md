@@ -1,7 +1,7 @@
 # Implementation: Closing Stages of Activity 03.06
 
 **Task ID:** `histor_labeling_pilot`. **Research location:** Phase 03 / Activity 03.06, closing steps 2, 3 and 8. **Date:** 2026-12-31.
-**Status:** built and tested. Both [reviews](../reviews/histor_labeling_pilot_closing.md) so far gave CHANGES REQUIRED. REV-401 to REV-405 were fixed in round 1 (section 9) and closed by the second review. REV-406 and REV-407 are fixed in round 2 (section 10) and wait for a new review. The official `r1` outputs of step 9 do not exist yet.
+**Status:** built, tested and APPROVED in the [re-review of fix round 2](../reviews/histor_labeling_pilot_closing.md). The official outputs of step 9 are described in section 13 of the [results report](histor_labeling_pilot_results.md), whose [check](../reviews/histor_labeling_pilot_results.md) also ended with APPROVED. The other sections of this report describe the state before step 9; section 11 lists what was changed afterwards.
 **Basis:** [ADR 010](../../docs/decisions/010_claude_only_labeling.md), [closing plan](histor_labeling_pilot_closing_plan.md), [codebook v1.0](../../docs/research/histor_labeling_methodology_and_codebook_v1_0.md), criteria E-01 to E-18.
 
 **About the labels.** They were labeled by Claude and not checked by a person. This report holds counts only.
@@ -212,3 +212,13 @@ In `test_results_page_entries`, the comparison of all facts replaces the earlier
 **Proof.** In a scratch copy, 44 single defects were made: the ten that the second review found uncaught, and 34 more, mostly reversed sentences. Each one made at least one of the tests above fail, and the failure message named the changed sentence, fact, line or style. Without a defect the same tests passed.
 
 **What the tests do not cover.** They fix the words and the marks. The rest of the page's look is not tested.
+
+## 11. Changes in step 11
+
+| Finding | Change |
+|---|---|
+| REV-408 | `test_results_page_always_says_not_checked` also compares the font size of the sentence that no person checked the labels (15 px). Tests only |
+| REV-501 | The results report says at the top that its sections 8 and 10 show the state before ADR 010 |
+| REV-502 | Section 13.5 of the results report names the draw of the benign pairs, the 12 pairs that were not used, and the U answers for a missing schema |
+
+Codebook v1.0 and protocol v1.0 were frozen as section 10 of the plan says. Only their status lines changed. No code and no page file changed.

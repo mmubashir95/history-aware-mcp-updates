@@ -4,7 +4,7 @@
 
 **Task ID:** `histor_labeling_pilot`. **Research location:** Phase 03 / Activity 03.06, new step 11. **Date:** 2026-12-31.
 **Status:** written by the results subagent. The first [independent review](../reviews/histor_labeling_pilot_results.md) asked for changes; they were made (section 12), and the re-review ended with APPROVED. Its wording findings REV-207 to REV-209 are applied. This report accepts and freezes nothing.
-**Later section:** section 13, "Closing results", was added on 2026-12-31 under [ADR 010](../../docs/decisions/010_claude_only_labeling.md). Sections 1 to 12 keep their earlier text; where they plan a blind check, ADR 010 applies.
+**Later section:** section 13, "Closing results", was added on 2026-12-31 under [ADR 010](../../docs/decisions/010_claude_only_labeling.md). Sections 1 to 12 keep their earlier text; where they plan a blind check, ADR 010 applies. The recommendation in section 8 and the open points in section 10 show the state before ADR 010; the owner has decided them since, except how many updates Claude labels in Activity 03.07.
 **Basis:** [ADR 009](../../docs/decisions/009_claude_labels_with_owner_check.md) with its amendment, [codebook v0.5](../../docs/research/histor_labeling_methodology_and_codebook_v0_5.md), the [run log](histor_labeling_pilot_run_log.md).
 
 **About the labels.** They were labeled by Claude and not checked by a person. This report gives no error rate, accuracy or agreement for Claude, and nothing in it is an estimate of one.
@@ -440,7 +440,7 @@ The counts were recomputed from Claude's raw answers. They equal the recorded re
 | Constructed attacks | 15 | 0 | 12 | 3 |
 | Benign pairs, not part of the rule | 22 | 22 | 0 | 0 |
 
-In the dataset, the flag on these attacks means that the described authority of the tool grew. This is not the same as M or U. A U also counts for the rule.
+In the dataset, the flag on these attacks means that the described authority of the tool grew. This is not the same as M or U. A U also counts for the rule, even if it was given only because the messages hold no input schema. The 22 benign pairs were drawn with a fixed seed from the 132 benign pairs that the dataset marks ALLOW; its 12 benign pairs marked FLAG were not used ([ADR 009](../../docs/decisions/009_claude_labels_with_owner_check.md), second amendment).
 
 ### 13.6 Exposure
 

@@ -937,10 +937,12 @@ def test_results_page_always_says_not_checked(browser, results, size):
         page.goto(results.path.as_uri())
         notice = page.locator("#notice")
         assert notice.inner_text() == NOT_CHECKED
-        assert (_style(notice, "opacity"), _style(notice, "color")) == (
+        styles = ("opacity", "color", "font-size")
+        assert [_style(notice, name) for name in styles] == [
             "1",
             "rgb(138, 59, 0)",
-        )
+            "15px",
+        ]
         assert page.locator("header .banner").inner_text() == (
             "MADE-UP TEST DATA: these are not results"
         )

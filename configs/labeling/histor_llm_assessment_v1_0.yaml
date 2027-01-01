@@ -9,7 +9,7 @@ assessment:
   protocol_version: v1.0
   # Becomes FROZEN_20261231 when Activity 03.06 is closed, together with the
   # status line of codebook v1.0.  Nothing else in this file changes then.
-  status: READY_TO_FREEZE
+  status: FROZEN_20261231
   codebook_version: v1.0
   assessor: claude
   # One pinned model per protocol version.  An answer from another model stops
