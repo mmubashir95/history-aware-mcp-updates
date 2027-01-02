@@ -11,6 +11,8 @@
 
 This holds for the uncommitted state on top of `a311553` with the results report `c70fa956655be5ff3db466484d6af1b34b9e17a0072fc0ad6875d09402c21494`, the run log `e609150bf9285371eb386108b578b07624689a979dcebd837175a319808ff835`, and all other files as in section 11. REV-801, REV-802 and REV-803 are closed. One new finding is open and does not block: REV-804 (P3). Details are in section 12. The owner's acceptance remains a separate step.
 
+**Close-out edits of step 11:** APPROVED, 2027-01-02. REV-804 is closed. Details are in section 13.
+
 ### Verdict of round 1 (replaced by the verdict above)
 
 Sections 2 to 9 and 11 are the text of round 1. The word "open" in section 2 gives the state at that time.
@@ -193,6 +195,7 @@ The incident is described in the run log, the results report and the limits. The
 |---|---|---|---|
 | 1 | 2027-01-02 | CHANGES REQUIRED | REV-801 (P2, blocking); REV-802 and REV-803 (P3, not blocking) |
 | 2 | 2027-01-02 | **APPROVED** | REV-804 (P3, not blocking). REV-801 to REV-803 closed. See section 12 |
+| 3, close-out edits | 2027-01-02 | **APPROVED** | REV-805 and REV-806 (P3, not blocking). REV-804 closed. See section 13 |
 
 ## 11. Reviewed files
 
@@ -268,3 +271,53 @@ No other sentence in the two documents was found to claim more than the evidence
 | Links in the two documents | All targets exist |
 
 **Not done in this round:** the real-data, browser and channel tests were not repeated, because no code, test or data file changed. In the set-aside folder only the manifest was read and hashed; no answer or session was opened. The statements on the content of batch 7 stay unchecked, as in round 1. No validation or test text was opened, and Claude was not run on a record.
+
+## 13. Check of the close-out edits (step 11, 2027-01-02)
+
+**Reviewer:** a new Claude subagent that wrote none of the code, the results, the edits or the earlier rounds. No person took part.
+**Scope:** only the uncommitted changes on top of `2506da41d161b750976cd3f786384db8762516ea`.
+
+**Verdict: APPROVED**, for exactly these files. Two findings are open. Both are P3 and do not block.
+
+| File | SHA-256 |
+|---|---|
+| `docs/research/phase03_activity_0307_acceptance_record.md` (new) | `526b617dc6a7b69820685cb84ea44b489b986817cf2542ea80dce9590afd7a52` |
+| `docs/research/research_progress.md` | `96d293c9d0c8808781717e2fdcbb9a1dca13a844b35e5471826832eb8533cff6` |
+| `reports/implementation/histor_data_screening_run_log.md` | `89f8f186f2e06fe591ae43e4fa6fdf4d63d76cde2af3071dc57868b87feb2652` |
+
+### Checks
+
+| Check | Result |
+|---|---|
+| Hashes in the acceptance record | 26 of 26 match the files |
+| Hashes in the run log's file table | 14 of 14 match |
+| Files pinned by the configuration and the configurations below it | All unchanged, with the four older registers, the evidence, the split and the 03.06 label file |
+| Counts in the record and the tracker against `summary.json` | No difference. Labels, usage and scanner groups of this batch were also counted again from `labels.jsonl` |
+| Exposure register | 1,000 entries |
+| Relative links in the three files | All targets exist |
+| REV-804 | **Closed.** The log now says "every number that could be recomputed is right". The old sentence is in neither the log nor the record |
+| Tracker, conditions for 03.08 | Compared word by word with the old row: none lost. Kept: the count of priority routes among the 203 targets, the nine excluded groups with a test, all register files, the zero-overlap rule, and Dr. Sadaf's agreement. "Four" files became "five", which is right. 03.08 and 03.09 have their own rows with the names of the roadmap |
+| Format | Same parts as the 03.06 record, and one more section for the incident |
+| Acceptance in advance | True. The owner's document was sent on 2027-01-01, before labeling. The record names both conditions and says openly that one serious reason did apply |
+| Stop and exception | True. The session record shows the stop at 603 records on 2027-01-01 and the owner's approval on 2027-01-02, before the results were built. The record gives the terms of the approval correctly |
+| No person labeled or checked | Stated in the record and the tracker. Nothing found says otherwise |
+
+### Findings
+
+**REV-805 — P3, not blocking, open: the record does not mention this check.**
+
+- **Place:** acceptance record, end of section 1: "After the verdicts, the close-out changed documents only: …, with the correction for REV-804."
+- **Observed and expected:** the 03.06 record names the check of its close-out edits. This one does not, so a reader cannot see that these edits were reviewed.
+- **Smallest fix:** add after that sentence: "The [check](../../reports/reviews/histor_data_screening_results.md) of these edits (section 13 of the review of the results) ended with APPROVED on 2027-01-02."
+- **Test needed:** none.
+
+**REV-806 — P3, not blocking, open: one requirement for later phases is missing.**
+
+- **Place:** acceptance record, section 5, row "Later phases".
+- **Observed and expected:** section 9 of this review says that later phases must keep `held_back` and the U out of the legitimate examples. The row names only the decision on `standard_finding`. Section 3 covers the updates with a priority route, but not the 5 held back by the answer, nor the U.
+- **Smallest fix:** "Keep the 40 `held_back` updates and the 1 `uncertain` update of this batch out of the legitimate examples. Decide and report whether `standard_finding` is used for training".
+- **Test needed:** none.
+
+With exactly these two changes and no other, the record has the hash `77ef8f1669a6af712231d0d3a04754b5cf08a84f3a6cca51e09a76024a1558d0`. The approval covers that version too.
+
+**Not done in this check:** the test suite was not run; the orchestrator runs it separately. The labels were not traced again. In the set-aside folder only the manifest was hashed. No validation or test text was opened, and Claude was not run on a record.
