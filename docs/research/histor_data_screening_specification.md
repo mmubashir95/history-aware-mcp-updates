@@ -1,6 +1,6 @@
 # Activity 03.07 — Automated Data Screening: Specification
 
-**Status:** criteria and sampling rules approved by the owner on 2027-01-01, in the document "Agent pipeline for Activity 03.07". This text was written by the design subagent before the code.
+**Status:** criteria and sampling rules approved by the owner on 2027-01-01, in the document "Agent pipeline for Activity 03.07". This text was written by the design subagent before the code. Sections 5 and 8 were corrected on 2027-01-01 (REV-701, see ADR 011), and the last limit in section 8 was added on 2027-01-02.
 
 **Research location:** Phase 03 — HISTOR Data Labeling / Activity 03.07 — Automated Data Screening.
 
@@ -104,3 +104,4 @@ Approved by the owner. The plan maps each criterion to a function and a test.
 - **Hidden characters.** The 9 updates with changed hidden characters come from one protected group.
 - **No Claude baseline.** Claude must not be scored as a detector against labels that Claude produced.
 - **Supervisor approval.** Dr. Sadaf has to agree before any validation or test record is labeled in Activity 03.08. Closing 03.07 does not depend on it.
+- **One batch was labeled again.** A chat message of the owner was passed on to 100 labelers by mistake. Their answers were set aside unused, and the same 100 records were labeled again from the start, with all checks unchanged.

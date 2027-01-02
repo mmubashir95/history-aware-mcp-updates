@@ -2638,6 +2638,9 @@ STATED_LIMITS = [
     "Claude produced.",
     "Supervisor approval. Dr. Sadaf has to agree before any validation or test record "
     "is labeled in Activity 03.08. Closing 03.07 does not depend on it.",
+    "One batch was labeled again. A chat message of the owner was passed on to 100 "
+    "labelers by mistake. Their answers were set aside unused, and the same 100 "
+    "records were labeled again from the start, with all checks unchanged.",
 ]
 
 

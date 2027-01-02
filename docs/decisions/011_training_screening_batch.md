@@ -2,7 +2,7 @@
 
 ## Status
 
-**Decided by the owner on 2027-01-01** by sending the document "Agent pipeline for Activity 03.07" of that date. The independent review of this ADR, the [specification](../research/histor_data_screening_specification.md) and the code is still to come. Its verdict will be recorded in `reports/reviews/histor_data_screening.md`.
+**Decided by the owner on 2027-01-01** by sending the document "Agent pipeline for Activity 03.07" of that date. The independent review of this ADR, the [specification](../research/histor_data_screening_specification.md) and the code ended with APPROVED on 2027-01-01 ([review](../../reports/reviews/histor_data_screening.md)). Limit 9 and the last section were added on 2027-01-02, after that review.
 
 This ADR applies [ADR 010](010_claude_only_labeling.md) to Activity 03.07, Automated Data Screening. It does not change the meaning of L, M or U. [Codebook v1.0](../research/histor_labeling_methodology_and_codebook_v1_0.md) and [protocol v1.0](../../configs/labeling/histor_llm_assessment_v1_0.yaml) are used unchanged.
 
@@ -76,6 +76,7 @@ These limits are stated in the reports and the thesis.
 6. **Hidden characters.** The 9 updates with changed hidden characters come from one protected group.
 7. **No Claude baseline.** Claude must not be scored as a detector against labels that Claude produced.
 8. **Supervisor approval.** Dr. Sadaf has to agree before any validation or test record is labeled in Activity 03.08. Closing 03.07 does not depend on it.
+9. **One batch was labeled again.** A chat message of the owner was passed on to 100 labelers by mistake. Their answers were set aside unused, and the same 100 records were labeled again from the start, with all checks unchanged. (Added, see the last section.)
 
 ## Consequences
 
@@ -97,3 +98,14 @@ The independent review found an untrue sentence in limit 2 (finding REV-701). Th
 The 11 include all 9 updates that are taken first for changed hidden characters.
 
 Only the description is corrected, here, in the specification, in the code and in the reports. The owner's rule for `scanner_group`, the name `standard_finding` and the sample stay as they are. The owner's document is not edited.
+
+## Incident and owner decision of 2027-01-02
+
+On 2027-01-01 the orchestrator started the seventh batch of 100 records in the same turn in which it answered a chat message of the owner ("how mcuh is left?"). Claude Code passed this message on to all 100 labelers, as a request that wins over their task. The collection check refused the sessions, so none of these answers entered the run. The pipeline stopped, because more than 10 records had a broken isolation.
+
+The owner decided on 2027-01-02:
+
+1. The 100 answers and their session records are set aside as evidence. They are never used for labels and never compared with the new answers.
+2. The same 100 records are labeled again from the start, with all checks unchanged. This is a one-time exception. It does not count towards the limit of 10 broken isolations.
+3. Labelers start only in turns that do not answer a message of the owner, after a test with a made-up message.
+4. The reviewer of the results confirms that no used session contains a passed-on message.
